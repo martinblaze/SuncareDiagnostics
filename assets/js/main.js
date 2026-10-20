@@ -566,30 +566,12 @@
   }
 
   /* ---------------------------------------------------- hover list preview */
+  /* ---------------------------------------------- expanding list rows */
   function initHoverList() {
-    if (!fine) return;
+    // rows expand on hover and change the page height; re-measure pinned sections afterwards
     $$('[data-rows]').forEach((list) => {
-      const rows = $$('.row', list);
-      const pv = document.createElement('div');
-      pv.className = 'preview'; pv.setAttribute('aria-hidden', 'true');
-      const layers = rows.map((r) => { const i = document.createElement('i'); i.style.backgroundImage = `url(${r.dataset.img})`; pv.appendChild(i); return i; });
-      document.body.appendChild(pv);
-      let x = 0, y = 0, tx = 0, ty = 0, shown = false, raf = 0;
-      const loop = () => {
-        const px = x;
-        x = lerp(x, tx, 0.14); y = lerp(y, ty, 0.14);
-        pv.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${clamp((tx - px) * 0.05, -9, 9)}deg)`;
-        raf = shown || Math.abs(tx - x) > 0.5 ? requestAnimationFrame(loop) : 0;
-      };
-      const show = (v) => {
-        shown = v;
-        gsap.to(pv, { clipPath: v ? 'inset(0% 0% 0% 0%)' : 'inset(50% 50% 50% 50%)', duration: v ? 0.7 : 0.5, ease: v ? 'expo.out' : 'expo.in', overwrite: true });
-        if (v && !raf) raf = requestAnimationFrame(loop);
-      };
-      list.addEventListener('mousemove', (e) => { tx = e.clientX + 40; ty = e.clientY; if (!shown) { x = tx; y = ty; } });
-      list.addEventListener('mouseenter', () => show(true));
-      list.addEventListener('mouseleave', () => show(false));
-      rows.forEach((r, i) => r.addEventListener('mouseenter', () => layers.forEach((l, k) => l.classList.toggle('is-on', k === i))));
+      list.addEventListener('mouseleave', () => refreshSoon(900));
+      list.addEventListener('focusout', () => refreshSoon(900));
     });
   }
 

@@ -1,0 +1,49 @@
+{{TOP}}
+
+<main id="main">
+
+  <header class="phero on-dark" id="top">
+    <div class="wrap phero__in">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span aria-current="page">Contact</span></nav>
+      <h1 class="d-mega">Come in, <em>or message.</em></h1>
+      <p class="phero__sub">Suncare Medical Diagnostics is at {{STREET}}, {{CITY}}, {{REGION}}. Open 24 hours, every day.</p>
+      <div class="btn-row">
+        {{btn v="lime" wa="Hello Suncare Medical Diagnostics, I'd like to make an enquiry." ico="1"}}WhatsApp {{PHONE}}{{/btn}}
+        {{btn v="line" href="tel:+{{WA}}"}}Call the lab{{/btn}}
+      </div>
+    </div>
+  </header>
+
+  <div class="curve curve--paper" data-curve aria-hidden="true"></div>
+
+  {{SEC_VISIT}}
+
+  <section class="offer" aria-labelledby="msg-h" style="background:var(--white)">
+    <div class="wrap offer__grid">
+      <div>
+        <p class="eyebrow">Send a message</p>
+        <h2 class="d-xl" id="msg-h" style="margin-top:1.4rem" data-split>Write it here, <em>send it on WhatsApp.</em></h2>
+        <p style="margin-top:1.6rem;max-width:36ch" data-reveal="up">Fill in the form and it opens WhatsApp with your message ready to send to the lab.</p>
+      </div>
+      <form class="wa-form" id="wa-form" data-wa="{{WA}}" novalidate>
+        <label class="field"><span>Your name</span><input type="text" name="name" autocomplete="name" placeholder="Full name"></label>
+        <label class="field"><span>What do you need?</span>
+          <select name="topic">
+            <option value="a laboratory test">A laboratory test</option>
+            <option value="blood availability">Blood availability</option>
+            <option value="blood donation">Donating blood</option>
+            <option value="test preparation / fasting">Test preparation</option>
+            <option value="opening hours / directions">Directions &amp; hours</option>
+            <option value="something else">Something else</option>
+          </select>
+        </label>
+        <label class="field"><span>Message</span><textarea name="message" rows="4" placeholder="Tell us which test, or ask your question"></textarea></label>
+        <div class="btn-row"><button class="btn btn--ink btn--lg" type="submit" data-magnetic><span class="btn__fill"></span><span class="btn__in"><span class="btn__label"><span>Open in WhatsApp</span><span aria-hidden="true">Open in WhatsApp</span></span></span></button></div>
+        <p class="note" style="margin:0">For emergencies, go to the nearest emergency facility.</p>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+{{FOOTER}}

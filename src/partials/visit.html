@@ -1,0 +1,23 @@
+<section class="visit" id="visit" aria-labelledby="visit-h">
+    <div class="wrap visit__grid">
+      <div class="visit__info">
+        <p class="eyebrow">Visit us</p>
+        <h2 class="d-xl" id="visit-h" data-split>Find us on <em>Old Agbor Road.</em></h2>
+        <dl class="dl">
+          <div><dt>Address</dt><dd>{{STREET}}<br>{{CITY}}, {{REGION}}, Nigeria</dd></div>
+          <div><dt>Hours</dt><dd>Open 24 hours, every day<br>Blood bank: 24 hours</dd></div>
+          <div><dt>WhatsApp</dt><dd><a class="link-u" href="https://wa.me/{{WA}}" target="_blank" rel="noopener" data-wa>{{PHONE}}</a></dd></div>
+          <div><dt>Social</dt><dd><a class="link-u" href="{{FACEBOOK}}" target="_blank" rel="noopener">Facebook</a> &nbsp;/&nbsp; <a class="link-u" href="{{TIKTOK}}" target="_blank" rel="noopener">TikTok</a></dd></div>
+        </dl>
+        <div class="btn-row">
+          {{btn v="ink" href="https://www.google.com/maps/search/?api=1&query={{MAPQ}}" ico="1"}}Get directions{{/btn}}
+          {{btn v="line-dark" wa="Hello Suncare Medical Diagnostics, I'd like to make an enquiry."}}Message the lab{{/btn}}
+        </div>
+        <p class="areas">Serving Uromi and communities across Esan and Edo State, including Irrua, Ubiaja, Ekpoma, Ewu, Igueben and Ugboha, with laboratory tests, blood grouping and genotype, malaria testing and a 24-hour blood bank.</p>
+      </div>
+      <div class="map">
+        <iframe title="Map showing Suncare Medical Diagnostics, {{STREET}}, Uromi" src="{{MAP_SRC}}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        <p class="map__tag">{{STREET}}<br>Uromi, Edo State</p>
+      </div>
+    </div>
+  </section>

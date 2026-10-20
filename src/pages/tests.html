@@ -1,0 +1,68 @@
+{{TOP}}
+
+<main id="main">
+
+  <header class="phero on-dark" id="top">
+    <div class="wrap phero__in">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span aria-current="page">Test menu</span></nav>
+      <h1 class="d-mega">The test <em>menu.</em></h1>
+      <p class="phero__sub">Every laboratory test we run at Suncare Medical Diagnostics, Uromi, in one place. Search by name or filter by department. If you can't find a test, ask: we run everything except radiology.</p>
+      <div class="btn-row">
+        {{btn v="lime" wa="Hello Suncare Medical Diagnostics, I'd like to ask about a test." ico="1"}}Ask about a test{{/btn}}
+      </div>
+    </div>
+  </header>
+
+  <div class="curve curve--paper" data-curve aria-hidden="true"></div>
+
+  <div class="toolbar">
+    <div class="wrap toolbar__in">
+      <form class="search" role="search" onsubmit="return false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>
+        <label class="sr" for="test-search">Search tests</label>
+        <input id="test-search" type="search" placeholder="Search a test: malaria, genotype, LFT&hellip;" autocomplete="off" spellcheck="false">
+        <span class="search__n" data-result-count aria-live="polite">{{TEST_COUNT}} tests</span>
+      </form>
+      <div class="filters" role="group" aria-label="Filter by department">{{CHIPS}}</div>
+    </div>
+  </div>
+
+  <section class="catalogue" aria-label="Laboratory tests">
+    <div class="wrap">
+      {{TESTS}}
+      <div class="empty" role="status">
+        <h2 class="d-lg">No match, <em>yet.</em></h2>
+        <p>We probably run it. Message the lab and we'll confirm straight away.</p>
+        <div class="btn-row">{{btn v="ink" wa="Hello Suncare Medical Diagnostics, do you run this test?" ico="1"}}Ask on WhatsApp{{/btn}}</div>
+      </div>
+      <p class="note">Information on this page is general guidance and not medical advice. Preparation, sample requirements and turnaround can vary, so please confirm with the laboratory. Your doctor should interpret your results. Radiology services are not currently available.</p>
+    </div>
+  </section>
+
+  <div class="curve curve--pale" data-curve aria-hidden="true"></div>
+
+  <section class="combos pc" aria-labelledby="combos-h">
+    <div class="wrap">
+      <p class="eyebrow">Common combinations</p>
+      <h2 class="d-xl" id="combos-h" style="margin-top:1.4rem" data-split>Often requested <em>together.</em></h2>
+      <p class="muted" style="max-width:52ch;margin-top:1.6rem">These are typical sets of tests people ask for. Tell the lab what you need and they will guide you; the exact tests are always your doctor's decision.</p>
+      <div class="combo-grid">{{COMBOS}}
+      </div>
+    </div>
+  </section>
+
+  <section class="cta on-dark" aria-labelledby="cta-h">
+    <div class="cta__bg" aria-hidden="true"><img src="assets/img/hero-1.jpg" alt="" width="2000" height="1334" loading="lazy" decoding="async"></div>
+    <div class="wrap cta__in">
+      <p class="eyebrow">Open 24/7 in Uromi</p>
+      <h2 class="cta__t d-mega" id="cta-h" data-split>Test today. <em>Any hour.</em></h2>
+      <div class="btn-row">
+        {{btn v="lime" size="lg" wa="Hello Suncare Medical Diagnostics, I'd like to book a test." ico="1"}}Book on WhatsApp{{/btn}}
+        {{btn v="line" size="lg" href="blood-bank.html"}}24/7 Blood bank{{/btn}}
+      </div>
+    </div>
+  </section>
+
+</main>
+
+{{FOOTER}}

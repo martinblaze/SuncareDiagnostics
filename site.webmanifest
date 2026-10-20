@@ -1,0 +1,17 @@
+{
+  "name": "Suncare Medical Diagnostics",
+  "short_name": "Suncare",
+  "description": "Accurate Results. Informed Decisions. Better Outcomes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#062a1c",
+  "theme_color": "#062a1c",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

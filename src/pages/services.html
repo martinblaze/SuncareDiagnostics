@@ -1,0 +1,58 @@
+{{TOP}}
+
+<main id="main">
+
+  <header class="phero on-dark" id="top">
+    <div class="wrap phero__in">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span aria-current="page">Services</span></nav>
+      <h1 class="d-mega">Our <em>services.</em></h1>
+      <p class="phero__sub">Six departments, one laboratory, open 24 hours. Suncare Medical Diagnostics in Uromi runs almost everything a doctor can order, except radiology.</p>
+      <div class="btn-row">
+        {{btn v="lime" href="tests.html" ico="1"}}Browse every test{{/btn}}
+        {{btn v="line" wa="Hello Suncare Medical Diagnostics, I'd like to ask about a service."}}Ask on WhatsApp{{/btn}}
+      </div>
+    </div>
+  </header>
+
+  <div class="curve curve--paper" data-curve aria-hidden="true"></div>
+
+  <section class="offer pc" aria-labelledby="dept-h">
+    <div class="wrap offer__grid">
+      <div>
+        <p class="eyebrow">Departments</p>
+        <h2 class="d-xl" id="dept-h" style="margin-top:1.4rem" data-split>Everything under <em>one roof.</em></h2>
+        <p style="margin-top:1.6rem;max-width:36ch" data-reveal="up">Walk in at any hour. If a test you need is not listed, message the lab and we will confirm.</p>
+        <div class="alert" style="margin-top:2rem" data-reveal="up"><p class="eyebrow">Not available yet</p><p>Radiology (X-ray, ultrasound, scans) is not offered at the moment. Everything else is laboratory-based.</p></div>
+      </div>
+      <ol class="big-list dept-list">{{DEPTS}}
+      </ol>
+    </div>
+  </section>
+
+  <div class="curve curve--pale" data-curve aria-hidden="true"></div>
+
+  <section class="combos pc" aria-labelledby="combos-h">
+    <div class="wrap">
+      <p class="eyebrow">Common combinations</p>
+      <h2 class="d-xl" id="combos-h" style="margin-top:1.4rem" data-split>Often requested <em>together.</em></h2>
+      <p class="muted" style="max-width:52ch;margin-top:1.6rem">Typical sets of tests people ask for. Tell the lab what you need and they will guide you. The exact tests are always your doctor's decision.</p>
+      <div class="combo-grid">{{COMBOS}}
+      </div>
+    </div>
+  </section>
+
+  <section class="cta on-dark" aria-labelledby="cta-h">
+    <div class="cta__bg" aria-hidden="true"><img src="assets/img/hero-1.jpg" alt="" width="2000" height="1334" loading="lazy" decoding="async"></div>
+    <div class="wrap cta__in">
+      <p class="eyebrow">Open 24/7 in Uromi</p>
+      <h2 class="cta__t d-mega" id="cta-h" data-split>Need a test? <em>Come in.</em></h2>
+      <div class="btn-row">
+        {{btn v="lime" size="lg" wa="Hello Suncare Medical Diagnostics, I'd like to book a test." ico="1"}}Book on WhatsApp{{/btn}}
+        {{btn v="line" size="lg" href="contact.html"}}Find us{{/btn}}
+      </div>
+    </div>
+  </section>
+
+</main>
+
+{{FOOTER}}

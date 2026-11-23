@@ -1,811 +1,353 @@
-/* ==========================================================================
-   SUNCARE MEDICAL DIAGNOSTICS: interaction + motion
-   Libraries (vendored): GSAP + ScrollTrigger, Lenis.
-   The site is fully readable without any of this running.
-   ========================================================================== */
+/* Suncare Medical Diagnostics: interaction layer.
+   Native scroll (Lenis only smooths the wheel), IntersectionObserver reveals, CSS transitions on one easing curve,
+   a small spring simulation for the rubber buttons. No animation framework. */
 (() => {
   'use strict';
-
-  const doc = document.documentElement;
-  const $ = (s, c = document) => c.querySelector(s);
-  const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-
+  const d = document, root = d.documentElement;
+  const $ = (s, c = d) => c.querySelector(s);
+  const $$ = (s, c = d) => [...c.querySelectorAll(s)];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const hasGSAP = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
-  const motion = hasGSAP && !reduce;
-
-  const curtain = $('.curtain');
-  const nav = $('#nav');
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const EASE = 'cubic-bezier(.23, 1, .32, 1)';
   let lenis = null;
 
-  /* ------------------------------------------------------------------ utils */
-  const curveH = () => Math.min(innerWidth * 0.12, 200);
-  let refreshT;
-  const refreshSoon = (ms = 700) => {
-    if (!hasGSAP) return;
-    clearTimeout(refreshT);
-    refreshT = setTimeout(() => ScrollTrigger.refresh(), ms);
-  };
-  const scrollToTarget = (target, opts = {}) => {
-    if (lenis) {
-      lenis.scrollTo(target, { duration: 1.5, easing: (t) => 1 - Math.pow(1 - t, 4), ...opts });
-    } else if (typeof target === 'number') {
-      scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
-    } else if (target) {
-      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    }
-  };
+  /* ------------------------------------------------ opening hours chip */
+  function hours() {
+    const chip = $('[data-open-status]'); if (!chip) return;
+    const lagos = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Lagos' }));
+    const day = lagos.getDay(), h = lagos.getHours() + lagos.getMinutes() / 60;
+    const open = day >= 1 && day <= 6 && h >= 8 && h < 19;
+    const label = $('[data-open-label]', chip), sub = $('[data-open-sub]', chip);
+    chip.classList.toggle('is-closed', !open);
+    if (open) { label.textContent = 'Open now'; sub.textContent = 'closes 7:00 PM'; return; }
+    label.textContent = 'Lab closed';
+    sub.textContent = (day === 0 || (day === 6 && h >= 19)) ? 'opens Monday 8:00 AM' : (h < 8 ? 'opens today 8:00 AM' : 'opens tomorrow 8:00 AM');
+    sub.textContent += ' · calls answered 24/7';
+  }
 
-  /* ------------------------------------------------------------ common bits */
-  function initCommon() {
-    $$('[data-year]').forEach((e) => (e.textContent = new Date().getFullYear()));
-
-    // WhatsApp links: add a default message when none was provided
-    const defMsg = "Hello Suncare Medical Diagnostics, I'd like to make an enquiry.";
-    $$('a[data-wa]').forEach((a) => {
-      if (!/[?&]text=/.test(a.href)) a.href += (a.href.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(defMsg);
+  /* ------------------------------------------------------ reveals */
+  function reveals() {
+    const els = $$('[data-r]');
+    $$('.stage[data-stage]').forEach((s) => s.classList.add('is-in'));
+    if (!('IntersectionObserver' in window) || reduce) { els.forEach((e) => e.classList.add('is-in')); return; }
+    // A clip-path'd element reports no intersection, so clipped elements are revealed by their parent entering view.
+    const owner = new Map();
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { (owner.get(e.target) || []).forEach((t) => t.classList.add('is-in')); if (e.target.hasAttribute('data-r')) e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px', threshold: .05 });
+    els.forEach((e) => {
+      const t = e.dataset.r === 'clip' && e.parentElement ? e.parentElement : e;
+      if (t !== e) owner.set(t, [...(owner.get(t) || []), e]);
+      io.observe(t);
     });
+  }
 
-    // Live clock (Lagos time). The lab is always open, so this is just a human touch.
-    const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', hour12: false });
-    const d = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short' });
-    const tick = () => {
-      const now = new Date();
-      $$('[data-clock]').forEach((e) => (e.textContent = t.format(now) + ' WAT'));
-      $$('[data-clock-full]').forEach((e) => (e.textContent = d.format(now) + ' ' + t.format(now) + ' WAT'));
+  function counters() {
+    const els = $$('[data-count]'); if (!els.length) return;
+    const run = (el) => {
+      const to = +el.dataset.count; if (reduce) { el.textContent = to; return; }
+      const t0 = performance.now(), dur = 1700;
+      const f = (t) => { const p = clamp((t - t0) / dur, 0, 1); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 4))); if (p < 1) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
     };
-    tick();
-    setInterval(tick, 20000);
-
-    // highlight the current page in the inline nav
-    const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-    $$('.nav__links a').forEach((a) => { if (a.getAttribute('href').toLowerCase() === here) a.setAttribute('aria-current', 'page'); });
-
-    // contact form -> WhatsApp message
-    const form = $('#wa-form');
-    if (form) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const f = new FormData(form);
-        const name = (f.get('name') || '').toString().trim();
-        const msg = (f.get('message') || '').toString().trim();
-        const text = `Hello Suncare Medical Diagnostics, ${name ? 'my name is ' + name + '. ' : ''}I'm enquiring about ${f.get('topic')}.${msg ? ' ' + msg : ''}`;
-        window.open('https://wa.me/' + (form.dataset.wa || '2348038260161') + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
-      });
-    }
-
-    $$('[data-top]').forEach((a) =>
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        scrollToTarget(0, { duration: 2 });
-      })
-    );
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } }), { threshold: .6 });
+    els.forEach((e) => io.observe(e));
   }
 
-  /* ----------------------------------------------------------- smooth scroll */
-  function initScroll() {
-    if (!motion || typeof Lenis === 'undefined') return;
-    gsap.registerPlugin(ScrollTrigger);
-    lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add((time) => lenis.raf(time * 1000));
-    gsap.ticker.lagSmoothing(0);
-  }
-
-  /* ------------------------------------------------------------------- nav */
-  function initNav() {
-    if (!nav) return;
-    let lastY = scrollY, ticking = false, hidden = false, menuOpen = false;
-    const mbar = $('.mbar');
-    const apply = () => {
-      ticking = false;
-      const y = scrollY;
-      const p = clamp(y / 280, 0, 1);
-      nav.style.setProperty('--p', p.toFixed(3));
-      nav.classList.toggle('is-solid', p > 0.55);
-      const dy = y - lastY;
-      if (!menuOpen) {
-        if (y > innerHeight * 0.8 && dy > 8 && !hidden) { hidden = true; nav.classList.add('is-hidden'); mbar && mbar.classList.add('is-hidden'); }
-        else if ((dy < -8 || y < innerHeight * 0.6) && hidden) { hidden = false; nav.classList.remove('is-hidden'); mbar && mbar.classList.remove('is-hidden'); }
-      }
-      doc.style.setProperty('--tb', hidden ? '0px' : 'var(--nav-h)');
-      if (Math.abs(dy) > 8) lastY = y;
+  /* ------------------------- hero: headline word + stage scene move together */
+  function hero() {
+    const box = $('[data-swap]'); if (!box) return;
+    const stage = $('[data-scenes]');
+    const units = $$('.swap__u', box), scenes = stage ? $$('.scene', stage) : [], tks = stage ? $$('.tk', stage) : [];
+    if (units.length < 2) return;
+    let i = 0, timer;
+    const canPlay = !reduce && !(navigator.connection && navigator.connection.saveData);
+    const vid = (sc, on) => { const v = sc && $('video', sc); if (!v || !canPlay) return; if (on) { if (!v.src) v.src = v.dataset.src; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } else v.pause(); };
+    const measure = () => units.map((u) => { u.style.position = 'static'; const w = u.getBoundingClientRect().width; u.style.position = 'absolute'; return w; });
+    units.forEach((u, k) => { u.style.position = 'absolute'; u.style.left = '0'; u.style.top = '0'; if (k) u.classList.add('is-pre'); });
+    let natural = measure();
+    const fit = (w, anim) => { box.style.transition = anim ? 'width .64s cubic-bezier(.32,.72,0,1)' : 'none'; box.style.width = w + 'px'; };
+    fit(natural[0], false);
+    const show = (k) => {
+      if (k === i) return;
+      const cur = units[i], nxt = units[k];
+      nxt.classList.add('is-pre'); void nxt.offsetWidth; nxt.classList.remove('is-pre', 'is-out');
+      cur.classList.add('is-out'); fit(natural[k], true);
+      setTimeout(() => { cur.classList.remove('is-out'); if (units[i] !== cur) cur.classList.add('is-pre'); }, 740);
+      if (scenes[i]) scenes[i].classList.remove('is-on'); if (scenes[k]) scenes[k].classList.add('is-on');
+      vid(scenes[i], false); vid(scenes[k], true);
+      tks.forEach((t, n) => t.classList.toggle('is-on', n === k));
+      i = k;
     };
-    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(apply); } }, { passive: true });
-    apply();
-    nav._setMenu = (v) => { menuOpen = v; nav.classList.toggle('is-menu', v); if (!v) apply(); };
+    const start = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => show((i + 1) % units.length), 4400); };
+    tks.forEach((t, n) => t.addEventListener('click', () => { if (n === i) return; show(n); start(); }));
+    addEventListener('resize', () => { natural = measure(); fit(natural[i], false); });
+    start();
+    d.addEventListener('visibilitychange', () => (d.hidden ? clearInterval(timer) : start()));
   }
 
-  /* ------------------------------------------------------------------ menu */
-  function initMenu() {
-    const menu = $('#menu'), btn = $('.menu-btn');
-    if (!menu || !btn) return;
-    let open = false, tl = null, picsBuilt = false;
-    const links = $$('.menu__link', menu);
-    const pic = $('.menu__pic', menu);
-
-    const buildPics = () => {
-      if (picsBuilt || !pic) return;
-      picsBuilt = true;
-      links.forEach((l, i) => {
-        const s = document.createElement('i');
-        s.style.backgroundImage = `url(${l.dataset.img})`;
-        if (i === 0) s.classList.add('is-on');
-        pic.appendChild(s);
-      });
-      const set = (i) => $$('i', pic).forEach((s, k) => s.classList.toggle('is-on', k === i));
-      links.forEach((l, i) => { l.addEventListener('mouseenter', () => set(i)); l.addEventListener('focus', () => set(i)); });
-    };
-
-    if (motion) {
-      tl = gsap.timeline({
-        paused: true,
-        defaults: { ease: 'expo.out' },
-        onReverseComplete: () => { menu.classList.remove('is-open'); },
-      });
-      tl.fromTo('.menu__bg', { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'expo.inOut' }, 0)
-        .fromTo('.menu__t', { yPercent: 118 }, { yPercent: 0, duration: 1.1, stagger: 0.06 }, 0.38)
-        .fromTo('.menu__n', { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.8, stagger: 0.06 }, 0.5)
-        .fromTo('.menu__pic', { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2 }, 0.45)
-        .fromTo('.menu__col', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, stagger: 0.08 }, 0.7);
-    }
-
-    const setOpen = (v) => {
-      if (v === open) return;
-      open = v;
-      btn.setAttribute('aria-expanded', String(v));
-      menu.setAttribute('aria-hidden', String(!v));
-      nav && nav._setMenu && nav._setMenu(v);
-      if (v) {
-        buildPics();
-        menu.classList.add('is-open');
-        lenis && lenis.stop();
-        doc.style.overflow = lenis ? '' : 'hidden';
-        if (tl) { tl.timeScale(1).play(); } else { $('.menu__bg').style.clipPath = 'none'; }
-        setTimeout(() => links[0] && links[0].focus({ preventScroll: true }), 650);
-      } else {
-        if (tl) { tl.timeScale(1.5).reverse(); } else { menu.classList.remove('is-open'); }
-        lenis && lenis.start();
-        doc.style.overflow = '';
-        btn.focus({ preventScroll: true });
-      }
-    };
-    btn.addEventListener('click', () => setOpen(!open));
-    addEventListener('keydown', (e) => {
-      if (!open) return;
-      if (e.key === 'Escape') setOpen(false);
-      if (e.key === 'Tab') {
-        const f = [btn, ...$$('a[href]', menu)];
-        const i = f.indexOf(document.activeElement);
-        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
-        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
-      }
+  /* ----------------------------------------- manifesto: words light up on scroll */
+  function manifesto() {
+    const el = $('[data-words]'); if (!el) return;
+    const units = [];
+    const walk = (node) => [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3) {
+        const frag = d.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((t) => { if (!t) return; if (/^\s+$/.test(t)) { frag.appendChild(d.createTextNode(' ')); return; } const s = d.createElement('span'); s.className = 'w'; s.textContent = t; units.push(s); frag.appendChild(s); });
+        node.replaceChild(frag, n);
+      } else if (n.nodeType === 1 && n.classList.contains('inl')) units.push(n);
+      else if (n.nodeType === 1) walk(n);
     });
-    menu._close = () => setOpen(false);
-    menu._isOpen = () => open;
+    walk(el); el.classList.add('is-split');
+    if (reduce) { units.forEach((u) => u.classList.add('on')); return; }
+    let on = false, tick = false;
+    const upd = () => { tick = false; const r = el.getBoundingClientRect(); const p = clamp((innerHeight * .82 - r.top) / (r.height + innerHeight * .2), 0, 1); const n = Math.round(p * units.length); units.forEach((u, k) => u.classList.toggle('on', k < n)); };
+    new IntersectionObserver((es) => { on = es[0].isIntersecting; if (on) upd(); }, { rootMargin: '10% 0px' }).observe(el);
+    addEventListener('scroll', () => { if (on && !tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true }); upd();
   }
 
-  /* ---------------------------------------- page transitions + link handling */
-  function initLinks() {
-    const menu = $('#menu');
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest('a[href]');
-      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      if (a.target === '_blank' || a.hasAttribute('download')) return;
-      let url;
-      try { url = new URL(a.href, location.href); } catch (_) { return; }
-      if (url.protocol !== location.protocol || url.host !== location.host) return;
-
-      const samePage = url.pathname === location.pathname || (url.pathname.endsWith('/index.html') && location.pathname.endsWith('/')) || (url.pathname === '/' && location.pathname.endsWith('/index.html'));
-      if (samePage && url.hash) {
-        const target = $(decodeURIComponent(url.hash));
-        if (!target) return;
-        e.preventDefault();
-        const go = () => {
-          if (target.classList.contains('t')) {
-            const b = $('.t__q', target);
-            b.setAttribute('aria-expanded', 'true'); target.classList.add('is-open'); refreshSoon(800);
-          }
-          scrollToTarget(target, { offset: target.classList.contains('t') || target.classList.contains('group') ? -170 : 0 });
-          history.pushState(null, '', url.hash);
-        };
-        if (menu && menu._isOpen && menu._isOpen()) { menu._close(); setTimeout(go, 700); } else go();
-        return;
-      }
-      if (samePage && !url.hash && !url.search) { e.preventDefault(); scrollToTarget(0, { duration: 1.8 }); return; }
-      if (!motion || !curtain) return; // plain navigation
-
-      e.preventDefault();
-      doc.classList.add('has-curtain');
-      gsap.fromTo(curtain, { y: () => innerHeight + curveH() }, {
-        y: 0, duration: 0.95, ease: 'expo.inOut',
-        onComplete: () => { try { sessionStorage.setItem('sc-seen', '1'); } catch (_) {} location.href = url.href; },
-      });
-    });
-
-    // bfcache: coming back via the browser's back button
-    addEventListener('pageshow', (e) => {
-      if (!e.persisted || !curtain) return;
-      hasGSAP && gsap.set(curtain, { clearProps: 'all' });
-      doc.classList.remove('has-curtain', 'first-visit');
-    });
-  }
-
-  /* ------------------------------------------------------- intro / preloader */
-  function runIntro(done) {
-    const finishState = () => { doc.classList.remove('has-curtain', 'first-visit'); curtain && curtain.removeAttribute('style'); };
-    try { sessionStorage.setItem('sc-seen', '1'); } catch (_) {}
-    if (!curtain || !motion) { finishState(); done(); return; }
-
-    const first = doc.classList.contains('first-visit');
-    const loaded = new Promise((res) => {
-      const cap = setTimeout(res, 3500);
-      const ok = () => { clearTimeout(cap); res(); };
-      document.readyState === 'complete' ? ok() : addEventListener('load', ok, { once: true });
-    });
-
-    const brand = $('.curtain__brand', curtain);
-    gsap.fromTo(brand, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: 'expo.out' });
-
-    let counted = Promise.resolve();
-    if (first) {
-      const num = $('[data-count]', curtain), o = { v: 0 };
-      counted = new Promise((res) => gsap.to(o, { v: 100, duration: 1.7, ease: 'power2.inOut', onUpdate: () => (num.textContent = Math.round(o.v)), onComplete: res }));
-    } else {
-      counted = new Promise((res) => setTimeout(res, 450));
-    }
-
-    Promise.all([counted, loaded]).then(() => {
-      gsap.to(brand, { y: -20, opacity: 0, duration: 0.5, ease: 'power2.in' });
-      gsap.to(curtain, {
-        y: () => -(innerHeight + curveH()), duration: 1.2, ease: 'expo.inOut', delay: 0.15,
-        onStart: () => setTimeout(done, 520),
-        onComplete: finishState,
-      });
-    });
-  }
-
-  /* ------------------------------------------------------------ cursor */
-  function initCursor() {
-    const c = $('.cursor');
-    if (!c || !fine) return;
-    const label = $('.cursor__label', c);
-    let x = innerWidth / 2, y = innerHeight / 2, cx = x, cy = y;
-    addEventListener('mousemove', (e) => { x = e.clientX; y = e.clientY; c.classList.add('is-on'); }, { passive: true });
-    document.addEventListener('mouseleave', () => c.classList.remove('is-on'));
-    document.addEventListener('mouseover', (e) => {
-      const lab = e.target.closest('[data-cursor]');
-      const link = e.target.closest('a, button, [role="button"], input, [data-hover]');
-      c.classList.toggle('is-label', !!lab);
-      c.classList.toggle('is-link', !!link && !lab);
-      if (lab) label.textContent = lab.dataset.cursor;
-    });
-    const loop = () => {
-      cx = lerp(cx, x, 0.2); cy = lerp(cy, y, 0.2);
-      c.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-      requestAnimationFrame(loop);
-    };
-    loop();
-  }
-
-  /* ------------------------------------------- elastic / magnetic buttons */
-  function initMagnetic() {
+  /* ---------------------------------------------------- cursor label + peek */
+  function cursor() {
     if (!fine || reduce) return;
-    const mk = (k, d) => ({ v: 0, t: 0, vel: 0, step() { this.vel = (this.vel + (this.t - this.v) * k) * d; this.v += this.vel; return Math.abs(this.vel) > 0.02 || Math.abs(this.t - this.v) > 0.02; } });
-    const items = [];
-    let raf = 0;
-    const run = () => {
-      let live = false;
-      for (const b of items) if (b.active && b.update()) live = true;
-      raf = live ? requestAnimationFrame(run) : 0;
+    root.classList.add('has-cur');
+    const c = $('.cur'); const lab = c && $('span', c);
+    if (c) {
+      let x = 0, y = 0, tx = 0, ty = 0, raf = 0;
+      const loop = () => { x += (tx - x) * .22; y += (ty - y) * .22; c.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'; raf = requestAnimationFrame(loop); };
+      addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; if (!raf) loop(); }, { passive: true });
+      const bind = (el, text) => { el.addEventListener('pointerenter', () => { lab.textContent = text; c.classList.add('on'); }); el.addEventListener('pointerleave', () => c.classList.remove('on')); };
+      $$('[data-cursor]').forEach((el) => bind(el, el.dataset.cursor)); $$('[data-lb]').forEach((el) => bind(el, 'View'));
+    }
+  }
+
+  /* --------------------------------------- finder: segmented control */
+  function finder() {
+    const seg = $('[data-seg]'); if (!seg) return;
+    const btns = $$('button', seg), panels = $$('.fp');
+    const place = (b) => { seg.style.setProperty('--x', b.offsetLeft + 'px'); seg.style.setProperty('--w', b.offsetWidth + 'px'); };
+    const sel = (b) => { btns.forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-selected', on); }); place(b); panels.forEach((p) => { p.hidden = p.id !== 'fp-' + b.dataset.fp; }); };
+    btns.forEach((b, i) => {
+      b.addEventListener('click', () => sel(b));
+      b.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = btns[(i + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length]; n.focus(); sel(n); } });
+    });
+    const init = () => place($('.is-on', seg) || btns[0]); init(); addEventListener('resize', init);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(init);
+  }
+
+  /* ------------------------------------ who cards: arrows + mouse drag */
+  function who() {
+    const tr = $('[data-track]'); if (!tr) return;
+    $$('[data-who]').forEach((b) => b.addEventListener('click', () => { const card = $('.wc', tr); tr.scrollBy({ left: (card ? card.getBoundingClientRect().width + 16 : 400) * (+b.dataset.who), behavior: 'smooth' }); }));
+    if (!fine) return;
+    let down = false, sx = 0, sl = 0;
+    tr.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.target.closest('a,button')) return; down = true; sx = e.clientX; sl = tr.scrollLeft; });
+    addEventListener('pointermove', (e) => { if (!down) return; const dx = e.clientX - sx; if (Math.abs(dx) > 4) tr.classList.add('is-drag'); tr.scrollLeft = sl - dx; });
+    addEventListener('pointerup', () => { down = false; setTimeout(() => tr.classList.remove('is-drag'), 0); });
+  }
+
+  /* ---------------------------------------- journey line + parallax */
+  function journey() {
+    const jr = $('[data-journey]'); if (!jr) return;
+    const line = $('.jr__line', jr), steps = $$('.jst', jr); let on = false, tick = false;
+    const upd = () => {
+      tick = false; const r = jr.getBoundingClientRect(), horiz = innerWidth >= 900;
+      const p = horiz ? clamp((innerHeight * .8 - r.top) / 460, 0, 1) : clamp((innerHeight * .7 - r.top) / r.height, 0, 1);
+      line.style.setProperty('--p', p.toFixed(3));
+      steps.forEach((s, k) => s.classList.toggle('on', reduce || p >= k / steps.length + .02));
     };
-    const wake = () => { if (!raf) raf = requestAnimationFrame(run); };
+    new IntersectionObserver((es) => { on = es[0].isIntersecting; if (on) upd(); }, { rootMargin: '30% 0px' }).observe(jr);
+    addEventListener('scroll', () => { if (on && !tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true }); upd();
+  }
+  function parallax() {
+    if (reduce) return;
+    const els = $$('[data-par]'); if (!els.length) return; let tick = false;
+    const upd = () => { tick = false; els.forEach((el) => { const r = el.parentElement.getBoundingClientRect(); if (r.bottom < -100 || r.top > innerHeight + 100) return; el.style.transform = 'translate3d(0,' + ((r.top + r.height / 2 - innerHeight / 2) * -.12).toFixed(1) + 'px,0)'; }); };
+    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true }); upd();
+  }
 
+  /* ----------------------------------- story: sticky stage with swapping sheets */
+  function story() {
+    const wrap = $('[data-sheets]'); if (!wrap) return;
+    const sheets = $$('.sheet', wrap), rows = $$('[data-row]'); if (!rows.length) return;
+    const dots = $$('.sheetdots i', wrap);
+    const set = (n) => { sheets.forEach((s, k) => { s.classList.toggle('is-on', k === n); s.classList.toggle('is-past', k < n); }); dots.forEach((x, k) => x.classList.toggle('is-on', k === n)); };
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) set(rows.indexOf(e.target)); }), { rootMargin: '-34% 0px -34% 0px', threshold: 0 });
+    rows.forEach((r) => io.observe(r));
+  }
+
+  /* ------------------------------------------- scatter parallax */
+  function scatter() {
+    const sec = $('.scatter'); if (!sec || reduce) return;
+    const items = $$('.sc', sec).map((el) => ({ el, s: +el.dataset.speed || .2 }));
+    let on = false, ticking = false;
+    const upd = () => {
+      ticking = false;
+      const r = sec.getBoundingClientRect(), mid = r.top + r.height / 2 - innerHeight / 2;
+      items.forEach(({ el, s }) => { el.style.transform = `translate3d(0, ${(-mid * s).toFixed(1)}px, 0)`; });
+    };
+    new IntersectionObserver((es) => { on = es[0].isIntersecting; if (on) upd(); }, { rootMargin: '20% 0px' }).observe(sec);
+    addEventListener('scroll', () => { if (on && !ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+  }
+
+  /* --------------------------------------------------------- nav */
+  function nav() {
+    const n = $('[data-nav]'); if (!n) return;
+    const burger = $('.burger', n), menu = $('#menu');
+    const darks = $$('[data-night]');
+    let lastY = scrollY, ticking = false, open = false;
+    const update = () => {
+      ticking = false;
+      const y = scrollY, dy = y - lastY;
+      n.style.setProperty('--p', clamp(y / 120, 0, 1).toFixed(3));
+      n.style.setProperty('--nt', (open ? 0 : Math.max(0, 40 - y)) + 'px');
+      if (!open) {
+        if (y > 520 && dy > 8) n.classList.add('is-hide'); else if (dy < -6 || y < 520) n.classList.remove('is-hide');
+      }
+      root.classList.toggle('nav-hidden', n.classList.contains('is-hide'));
+      n.classList.toggle('is-night', !open && darks.some((s) => { const r = s.getBoundingClientRect(); return r.top <= 32 && r.bottom > 32; }));
+      if (Math.abs(dy) > 8 || dy === 0) lastY = y;
+    };
+    const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); update();
+    const setOpen = (on) => {
+      open = on; n.style.setProperty('--nt', on ? '0px' : Math.max(0, 40 - scrollY) + 'px'); menu.classList.toggle('is-on', on); n.classList.toggle('is-open', on); burger.setAttribute('aria-expanded', on);
+      d.body.classList.toggle('menu-open', on); n.classList.remove('is-hide'); if (lenis) (on ? lenis.stop() : lenis.start()); root.style.overflow = on ? 'hidden' : '';
+    };
+    if (burger) burger.addEventListener('click', () => setOpen(!open));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) setOpen(false); });
+    addEventListener('resize', () => { if (open && innerWidth >= 1040) setOpen(false); });
+    $$('a', menu).forEach((a) => a.addEventListener('click', () => open && setOpen(false)));
+  }
+
+  /* ------------------------------ rubber buttons: spring + cursor-born fill */
+  function rubber() {
+    if (!fine || reduce) return;
     $$('[data-magnetic]').forEach((el) => {
-      const inner = $('.btn__in, .menu-btn__in', el);
-      const fill = $('.btn__fill', el);
-      const sx = mk(0.16, 0.7), sy = mk(0.16, 0.7), ix = mk(0.18, 0.72), iy = mk(0.18, 0.72), st = mk(0.2, 0.68), sv = mk(0.2, 0.68), r = mk(0.11, 0.8);
-      const b = { el, active: false };
-      const pull = el.classList.contains('menu-btn') ? 0.4 : 0.34;
-
-      b.update = () => {
-        const a = [sx, sy, ix, iy, st, sv, r].map((s) => s.step()).some(Boolean);
-        el.style.transform = `translate3d(${sx.v}px, ${sy.v}px, 0) scale(${1 + st.v - sv.v * 0.5}, ${1 + sv.v - st.v * 0.5})`;
-        if (inner) inner.style.transform = `translate3d(${ix.v}px, ${iy.v}px, 0)`;
-        if (fill) el.style.setProperty('--r', Math.max(0, r.v).toFixed(1));
-        if (!a) b.active = false;
-        return a;
+      const fill = $('.btn__fill', el), inner = $('.btn__in', el);
+      const st = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, raf: 0, hov: false };
+      let rect = null;
+      const tick = () => {
+        st.vx = (st.vx + (st.tx - st.x) * .16) * .78; st.vy = (st.vy + (st.ty - st.y) * .16) * .78;
+        st.x += st.vx; st.y += st.vy;
+        const stretch = clamp(Math.abs(st.x) / 60, 0, .16);
+        el.style.transform = `translate3d(${st.x.toFixed(2)}px, ${st.y.toFixed(2)}px, 0) scale(${(1 + stretch).toFixed(3)}, ${(1 - stretch * .45).toFixed(3)})`;
+        if (inner) inner.style.transform = `translate3d(${(st.x * .35).toFixed(2)}px, ${(st.y * .45).toFixed(2)}px, 0)`;
+        const settled = !st.hov && Math.abs(st.x) < .05 && Math.abs(st.y) < .05 && Math.abs(st.vx) < .05 && Math.abs(st.vy) < .05;
+        if (settled) { el.style.transform = ''; if (inner) inner.style.transform = ''; st.raf = 0; return; }
+        st.raf = requestAnimationFrame(tick);
       };
-
-      const local = (e) => {
-        const rc = el.getBoundingClientRect();
-        const k = el.offsetWidth / (rc.width || 1);
-        return { rc, lx: (e.clientX - rc.left) * k, ly: (e.clientY - rc.top) * k };
-      };
+      const kick = () => { if (!st.raf) st.raf = requestAnimationFrame(tick); };
       el.addEventListener('pointerenter', (e) => {
         if (e.pointerType !== 'mouse') return;
-        const { lx, ly } = local(e);
-        el.style.setProperty('--x', lx.toFixed(1)); el.style.setProperty('--y', ly.toFixed(1));
-        r.t = Math.hypot(el.offsetWidth, el.offsetHeight) * 1.05;
-        b.active = true; wake();
+        rect = el.getBoundingClientRect(); st.hov = true; el.classList.add('is-hover');
+        if (fill) {
+          const x = e.clientX - rect.left, y = e.clientY - rect.top;
+          const far = Math.max(Math.hypot(x, y), Math.hypot(rect.width - x, y), Math.hypot(x, rect.height - y), Math.hypot(rect.width - x, rect.height - y));
+          fill.style.left = x + 'px'; fill.style.top = y + 'px';
+          fill.animate([{ transform: 'scale(0)' }, { transform: `scale(${(far * 2.1) / 10})` }], { duration: 750, easing: EASE, fill: 'forwards' });
+        }
+        kick();
       });
       el.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
-        const { rc, lx, ly } = local(e);
-        const cx = rc.left + rc.width / 2 - sx.v, cy = rc.top + rc.height / 2 - sy.v;
-        const dx = e.clientX - cx, dy = e.clientY - cy;
-        sx.t = dx * pull; sy.t = dy * pull * 1.3;
-        ix.t = dx * 0.17; iy.t = dy * 0.26;
-        st.t = clamp(Math.abs(dx) / (rc.width / 2), 0, 1) * 0.1 + 0.03;
-        sv.t = clamp(Math.abs(dy) / (rc.height / 2), 0, 1) * 0.12;
-        el.style.setProperty('--x', lx.toFixed(1)); el.style.setProperty('--y', ly.toFixed(1));
-        b.active = true; wake();
+        if (!rect) rect = el.getBoundingClientRect();
+        const dx = (e.clientX - (rect.left + rect.width / 2)) / rect.width, dy = (e.clientY - (rect.top + rect.height / 2)) / rect.height;
+        st.tx = dx * 28; st.ty = dy * 20; kick();
       });
       el.addEventListener('pointerleave', (e) => {
-        if (e.pointerType !== 'mouse') return;
-        const { lx, ly } = local(e);
-        el.style.setProperty('--x', lx.toFixed(1)); el.style.setProperty('--y', ly.toFixed(1));
-        sx.t = sy.t = ix.t = iy.t = st.t = sv.t = 0; r.t = 0;
-        b.active = true; wake();
+        st.hov = false; st.tx = 0; st.ty = 0; el.classList.remove('is-hover'); kick();
+        if (fill && rect) {
+          fill.style.left = (e.clientX - rect.left) + 'px'; fill.style.top = (e.clientY - rect.top) + 'px';
+          const cur = getComputedStyle(fill).transform;
+          fill.animate([{ transform: cur === 'none' ? 'scale(0)' : cur }, { transform: 'scale(0)' }], { duration: 520, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'forwards' });
+        }
+        rect = null;
       });
-      items.push(b);
+      addEventListener('scroll', () => { rect = null; }, { passive: true });
     });
+    $$('.btn').forEach((b) => { b.addEventListener('focus', () => b.matches(':focus-visible') && b.classList.add('is-hover')); b.addEventListener('blur', () => b.classList.remove('is-hover')); });
   }
 
-  /* ---------------------------------------------------------- text helpers */
-  function splitWords(el) {
-    if (el.dataset.split === 'done') return $$('.wi', el);
-    const walk = (node) => {
-      Array.from(node.childNodes).forEach((n) => {
-        if (n.nodeType === 3) {
-          const frag = document.createDocumentFragment();
-          n.textContent.split(/(\s+)/).forEach((tok) => {
-            if (!tok) return;
-            if (/^\s+$/.test(tok)) { frag.appendChild(document.createTextNode(' ')); return; }
-            const w = document.createElement('span'); w.className = 'w';
-            const i = document.createElement('span'); i.className = 'wi'; i.textContent = tok;
-            w.appendChild(i); frag.appendChild(w);
-          });
-          n.replaceWith(frag);
-        } else if (n.nodeType === 1 && n.tagName !== 'BR' && !n.classList.contains('hero__kicker') && !n.classList.contains('eyebrow')) walk(n);
-      });
+  /* -------------------------------------------- accordions + test menu */
+  function accordions() {
+    const toggle = (btn, item) => { const on = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', on); item.classList.toggle('is-open', on); };
+    $$('[data-acc] .acc__q').forEach((b) => b.addEventListener('click', () => toggle(b, b.closest('[data-acc]'))));
+    $$('.t .t__q').forEach((b) => b.addEventListener('click', () => toggle(b, b.closest('.t'))));
+    const openHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1)); const el = id && d.getElementById(id);
+      if (el && el.classList.contains('t')) { const b = $('.t__q', el); if (b.getAttribute('aria-expanded') !== 'true') toggle(b, el); }
     };
-    walk(el);
-    el.dataset.split = 'done';
-    return $$('.wi', el);
+    openHash(); addEventListener('hashchange', openHash);
   }
-
-  function initHighlight() {
-    $$('[data-highlight]').forEach((el) => {
-      const walk = (node, inMark) => {
-        Array.from(node.childNodes).forEach((n) => {
-          if (n.nodeType === 3) {
-            const frag = document.createDocumentFragment();
-            n.textContent.split(/(\s+)/).forEach((tok) => {
-              if (!tok) return;
-              if (/^\s+$/.test(tok)) { frag.appendChild(document.createTextNode(' ')); return; }
-              const s = document.createElement('span');
-              s.className = 'hw' + (inMark ? ' hw--m' : '');
-              s.textContent = tok; frag.appendChild(s);
-            });
-            n.replaceWith(frag);
-          } else if (n.nodeType === 1) walk(n, inMark || n.tagName === 'MARK');
-        });
-      };
-      walk(el, false);
-      el.classList.add('is-ready');
-      const words = $$('.hw', el), marks = $$('.hw--m', el);
-      gsap.set(words, { opacity: 0.14 });
-      const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 48%', scrub: true } });
-      tl.to(words, { opacity: 1, stagger: 0.08, duration: 0.4, ease: 'none' })
-        .to(marks, { backgroundSize: '100% 46%', stagger: 0.06, duration: 0.5, ease: 'none' }, '>-0.25');
-    });
-  }
-
-  function initReveals() {
-    // masked headline reveals
-    $$('[data-split]').forEach((el) => {
-      if (el.dataset.split === 'done') return; // already handled (hero / page heroes)
-      const words = splitWords(el);
-      gsap.set(words, { yPercent: 118 });
-      ScrollTrigger.create({ trigger: el, start: 'top 88%', once: true, onEnter: () => gsap.to(words, { yPercent: 0, duration: 1.15, ease: 'expo.out', stagger: 0.045 }) });
-    });
-    // image clip reveals
-    $$('[data-reveal="img"]').forEach((el) => {
-      const img = $('img', el);
-      gsap.set(el, { clipPath: 'inset(100% 0% 0% 0%)' });
-      img && gsap.set(img, { scale: 1.28 });
-      ScrollTrigger.create({
-        trigger: el, start: 'top 90%', once: true,
-        onEnter: () => {
-          gsap.to(el, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'expo.inOut' });
-          img && gsap.to(img, { scale: 1, duration: 1.8, ease: 'expo.out' });
-        },
-      });
-    });
-    // soft rises for supporting copy and buttons
-    $$('[data-reveal="up"]').forEach((el) => {
-      gsap.set(el, { y: 34, opacity: 0 });
-      ScrollTrigger.create({ trigger: el, start: 'top 92%', once: true, onEnter: () => gsap.to(el, { y: 0, opacity: 1, duration: 1.1, ease: 'expo.out', delay: parseFloat(el.dataset.delay || 0) }) });
-    });
-    // numbers
-    $$('[data-count-to]').forEach((el) => {
-      const end = parseFloat(el.dataset.countTo), o = { v: 0 };
-      el.textContent = '0';
-      ScrollTrigger.create({ trigger: el, start: 'top 90%', once: true, onEnter: () => gsap.to(o, { v: end, duration: 2, ease: 'power3.out', onUpdate: () => (el.textContent = Math.round(o.v)) }) });
-    });
-  }
-
-  /* ---------------------------------------------------------- slideshows */
-  function slideshow(slides, { hold = 6500, onChange } = {}) {
-    if (slides.length < 2) return;
-    let i = -1, timer = null, visible = true;
-    const root = slides[0].parentElement;
-    new IntersectionObserver((en) => { visible = en[0].isIntersecting; }, { threshold: 0 }).observe(root);
-    const show = (n) => {
-      slides.forEach((s, k) => s.classList.toggle('is-on', k === n));
-      const img = $('img', slides[n]);
-      const zoomIn = n % 2 === 0;
-      gsap.fromTo(img, { scale: zoomIn ? 1.04 : 1.2 }, { scale: zoomIn ? 1.2 : 1.04, duration: (hold + 2400) / 1000, ease: 'none', overwrite: true });
-      onChange && onChange(n);
-    };
-    const next = () => {
-      if (visible && !document.hidden) { i = (i + 1) % slides.length; show(i); }
-      timer = setTimeout(next, hold);
-    };
-    i = 0; show(0);
-    timer = setTimeout(next, hold);
-  }
-
-  /* ---------------------------------------------------------------- hero */
-  function initHero() {
-    const hero = $('.hero');
-    if (!hero) return null;
-    const slides = $$('.hero__slide', hero);
-    const bars = $$('.hero__bars i', hero), no = $('[data-slide-no]', hero);
-    const title = $('[data-hero-title]', hero);
-    const lines = $$('.l', title);
-    const words = lines.flatMap((l) => splitWords(l));
-    gsap.set(words, { yPercent: 120 });
-    gsap.set($$('.hero__kicker .eyebrow', hero), { y: 18, opacity: 0 });
-    gsap.set($$('.hero__lead, .hero__foot .btn-row, .status, .hero__count, .scroll-cue', hero), { y: 30, opacity: 0 });
-
-    const start = () => {
-      slideshow(slides, {
-        hold: 6500,
-        onChange: (n) => {
-          if (no) no.textContent = String(n + 1).padStart(2, '0');
-          bars.forEach((b, k) => { b.classList.remove('is-on', 'is-done'); if (k < n) b.classList.add('is-done'); });
-          void hero.offsetWidth;
-          bars[n] && bars[n].classList.add('is-on');
-        },
-      });
-      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-      tl.to($$('.hero__kicker .eyebrow', hero), { y: 0, opacity: 1, duration: 1, stagger: 0.1 }, 0)
-        .to(words, { yPercent: 0, duration: 1.4, stagger: 0.07 }, 0.1)
-        .to($$('.hero__lead, .hero__foot .btn-row, .status, .hero__count, .scroll-cue', hero), { y: 0, opacity: 1, duration: 1.1, stagger: 0.12 }, 0.7);
-    };
-
-    // scroll-linked recession of the hero into the next section
-    gsap.to($('[data-hero-in]', hero), { yPercent: -14, scale: 0.93, opacity: 0, ease: 'none', transformOrigin: '0% 100%', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom 30%', scrub: true } });
-    gsap.to($('[data-hero-media]', hero), { yPercent: 14, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
-    return start;
-  }
-
-  /* ---------------------------------------------------------- curves + marquee */
-  function initCurves() {
-    $$('[data-curve]').forEach((c) => {
-      gsap.fromTo(c, { scaleY: 1 }, { scaleY: 0, ease: 'none', scrollTrigger: { trigger: c, start: 'top 100%', end: 'top 30%', scrub: true } });
-    });
-  }
-
-  function initMarquee() {
-    $$('.marquee').forEach((m) => {
-      const track = $('.marquee__track', m);
-      const item = track.firstElementChild;
-      const w = () => item.getBoundingClientRect().width;
-      while (track.scrollWidth < innerWidth * 2.6 + w()) {
-        const c = item.cloneNode(true); c.setAttribute('aria-hidden', 'true'); track.appendChild(c);
-      }
-      let x = 0, dir = 1, lastY = scrollY, sv = 0;
-      gsap.ticker.add(() => {
-        const y = scrollY, v = y - lastY; lastY = y;
-        sv = lerp(sv, v, 0.1);
-        if (Math.abs(sv) > 0.2) dir = Math.sign(sv);
-        x -= (1 + Math.min(Math.abs(sv) * 0.55, 18)) * dir * gsap.ticker.deltaRatio();
-        const W = w();
-        if (x <= -W) x += W; else if (x > 0) x -= W;
-        track.style.transform = `translate3d(${x}px,0,0)`;
-      });
-    });
-  }
-
-  /* ------------------------------------------------------ intro figures */
-  function initParallaxFigs() {
-    $$('.fig').forEach((f) => {
-      const img = $('img', f);
-      if (!img) return;
-      gsap.fromTo(img, { yPercent: -7, scale: 1.22 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: f, start: 'top bottom', end: 'bottom top', scrub: true } });
-    });
-    const b = $('.fig--b');
-    if (b) gsap.fromTo(b, { y: 70 }, { y: -90, ease: 'none', scrollTrigger: { trigger: b, start: 'top bottom', end: 'bottom top', scrub: true } });
-  }
-
-  /* ------------------------------------------------------------- stacking */
-  function initStack(mm) {
-    const cards = $$('[data-stack] .card');
-    if (!cards.length) return;
-    mm.add('(min-width: 900px)', () => {
-      cards.forEach((c, i) => {
-        const img = $('.card__img img', c);
-        img && gsap.fromTo(img, { yPercent: -5 }, { yPercent: 5, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
-        const nx = cards[i + 1];
-        if (!nx) return;
-        const st = { trigger: nx, start: 'top 92%', end: 'top 14%', scrub: true };
-        gsap.to(c, { scale: 0.91, ease: 'none', scrollTrigger: st });
-        gsap.to($('.card__shade', c), { opacity: 0.6, ease: 'none', scrollTrigger: st });
-      });
-    });
-    mm.add('(max-width: 899px)', () => {
-      cards.forEach((c) => {
-        const img = $('.card__img img', c);
-        img && gsap.fromTo(img, { yPercent: -5 }, { yPercent: 5, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
-      });
-    });
-  }
-
-  /* ------------------------------------------------------- blood section */
-  function initBlood() {
-    const s = $('.blood');
-    if (!s) return;
-    slideshow($$('.blood__slide', s), { hold: 7000 });
-    gsap.fromTo($('[data-blood-bg]', s), { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'bottom top', scrub: true } });
-  }
-
-  /* ---------------------------------------------------- hover list preview */
-  /* ---------------------------------------------- expanding list rows */
-  function initHoverList() {
-    // rows expand on hover and change the page height; re-measure pinned sections afterwards
-    $$('[data-rows]').forEach((list) => {
-      list.addEventListener('mouseleave', () => refreshSoon(900));
-      list.addEventListener('focusout', () => refreshSoon(900));
-    });
-  }
-
-  /* ------------------------------------------------------ wheel + process */
-  function initProcess() {
-    const s = $('.process');
-    if (!s) return;
-    const st = { trigger: s, start: 'top bottom', end: 'bottom top', scrub: true };
-    gsap.to($('.wheel__ring', s), { rotation: 360, ease: 'none', scrollTrigger: st });
-    gsap.to($('.wheel__mark svg', s), { rotation: -180, ease: 'none', scrollTrigger: st });
-    const img = $('.wheel__pic img', s);
-    img && gsap.fromTo(img, { scale: 1.25, yPercent: -6 }, { scale: 1.05, yPercent: 6, ease: 'none', scrollTrigger: st });
-    $$('.step', s).forEach((step) => ScrollTrigger.create({ trigger: step, start: 'top 64%', end: 'bottom 64%', toggleClass: { targets: step, className: 'is-active' } }));
-  }
-
-  /* ----------------------------------------------------- horizontal promise */
-  function initHorizontal(mm) {
-    const pin = $('.hs__pin');
-    if (!pin) return;
-    mm.add('(min-width: 900px)', () => {
-      const track = $('.hs__track', pin);
-      const dist = () => Math.max(0, track.scrollWidth - innerWidth);
-      const tween = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + dist(), pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 } });
-      gsap.to($('.hs__bar i', pin), { scaleX: 1, ease: 'none', scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + dist(), scrub: true, invalidateOnRefresh: true } });
-      $$('.panel', pin).forEach((p) => {
-        const img = $('.panel__pic img', p), t = $('.panel__t', p);
-        const base = { trigger: p, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true };
-        img && gsap.fromTo(img, { xPercent: -7 }, { xPercent: 7, ease: 'none', scrollTrigger: base });
-        t && gsap.fromTo(t, { xPercent: 9 }, { xPercent: -9, ease: 'none', scrollTrigger: base });
-      });
-    });
-  }
-
-  /* --------------------------------------------------------- gallery parallax */
-  function initGallery(mm) {
-    const tiles = $$('.tile[data-speed]');
-    if (!tiles.length) return;
-    mm.add('(min-width: 900px)', () => {
-      tiles.forEach((t) => {
-        const sp = parseFloat(t.dataset.speed);
-        gsap.to(t, { y: () => -sp * innerHeight * 0.55, ease: 'none', scrollTrigger: { trigger: t, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
-      });
-    });
-  }
-
-  /* -------------------------------------------------------------- footer + cta */
-  function initEnds() {
-    const word = $('.foot__word span');
-    if (word) gsap.fromTo(word, { yPercent: 105 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.foot__word', start: 'top 105%', end: 'top 55%', scrub: true } });
-    const cta = $('.cta');
-    if (cta) {
-      gsap.fromTo($('.cta__bg', cta), { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: cta, start: 'top bottom', end: 'bottom top', scrub: true } });
-      gsap.fromTo($('.cta__bg img', cta), { scale: 1.28 }, { scale: 1.02, ease: 'none', scrollTrigger: { trigger: cta, start: 'top bottom', end: 'bottom top', scrub: true } });
-    }
-    const ph = $('.phero__bg');
-    if (ph) gsap.fromTo(ph, { yPercent: 0 }, { yPercent: 12, ease: 'none', scrollTrigger: { trigger: '.phero', start: 'top top', end: 'bottom top', scrub: true } });
-  }
-
-  /* ------------------------------------------------------------ inner heroes */
-  function initPageHero() {
-    const h = $('.phero h1');
-    if (!h) return () => {};
-    const words = splitWords(h);
-    gsap.set(words, { yPercent: 120 });
-    const rest = $$('.crumbs, .phero__sub, .phero .btn-row, .phero .eyebrow, .phero__extra');
-    gsap.set(rest, { y: 24, opacity: 0 });
-    return () => {
-      gsap.to(words, { yPercent: 0, duration: 1.3, ease: 'expo.out', stagger: 0.07 });
-      gsap.to(rest, { y: 0, opacity: 1, duration: 1.1, ease: 'expo.out', stagger: 0.1, delay: 0.3 });
-    };
-  }
-
-  /* -------------------------------------------------------------- accordions */
-  function initAccordions() {
-    $$('.qa__q').forEach((b) => {
-      b.addEventListener('click', () => {
-        const open = b.getAttribute('aria-expanded') === 'true';
-        $$('.qa__q').forEach((o) => o.setAttribute('aria-expanded', 'false'));
-        b.setAttribute('aria-expanded', String(!open));
-        refreshSoon(800);
-      });
-    });
-    $$('.t__q').forEach((b) => {
-      b.addEventListener('click', () => {
-        const open = b.getAttribute('aria-expanded') === 'true';
-        b.setAttribute('aria-expanded', String(!open));
-        b.closest('.t').classList.toggle('is-open', !open);
-        refreshSoon(800);
-      });
-    });
-  }
-
-  /* --------------------------------------------------------- test catalogue */
-  function initCatalogue() {
-    const root = $('.catalogue');
-    if (!root) return;
-    const items = $$('.t', root), groups = $$('.group', root);
-    const input = $('#test-search'), count = $('[data-result-count]'), empty = $('.empty', root);
-    const chips = $$('.chip');
+  function testMenu() {
+    const wrap = $('[data-tests]'); if (!wrap) return;
+    const input = $('[data-search]'), items = $$('.t', wrap), groups = $$('.group', wrap), out = $('[data-count-out]'), empty = $('[data-empty]', wrap);
     let cat = 'all';
-
-    const apply = () => {
-      const terms = (input.value || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
-      let n = 0;
-      items.forEach((t) => {
-        const ok = (cat === 'all' || t.dataset.cat === cat) && terms.every((w) => t.dataset.s.includes(w));
-        t.classList.toggle('is-hidden', !ok);
-        if (ok) n++;
-      });
-      groups.forEach((g) => g.classList.toggle('is-hidden', !$('.t:not(.is-hidden)', g)));
-      if (count) count.textContent = n + (n === 1 ? ' test' : ' tests');
-      if (empty) empty.classList.toggle('is-on', n === 0);
-      refreshSoon(300);
+    const run = () => {
+      const q = (input.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+      items.forEach((it) => { const ok = (cat === 'all' || it.dataset.cat === cat) && q.every((w) => it.dataset.s.includes(w)); it.hidden = !ok; if (ok) n++; });
+      groups.forEach((g) => g.classList.toggle('is-empty', !$$('.t:not([hidden])', g).length));
+      out.textContent = n; empty.hidden = n > 0;
     };
-    input.addEventListener('input', apply);
-    chips.forEach((c) => c.addEventListener('click', () => {
-      cat = c.dataset.cat;
-      chips.forEach((o) => o.classList.toggle('is-on', o === c));
-      apply();
-      const top = $('.catalogue').getBoundingClientRect().top + scrollY - 150;
-      if (scrollY > top) scrollToTarget(top, { duration: 1 });
+    input.addEventListener('input', run);
+    $$('.chipbar .chip[data-cat]').forEach((c) => c.addEventListener('click', () => {
+      cat = c.dataset.cat; $$('.chipbar .chip').forEach((x) => x.classList.toggle('is-on', x === c)); run();
+      if (cat !== 'all') { const g = d.getElementById(cat); if (g) (lenis ? lenis.scrollTo(g, { offset: -170, duration: 1.1 }) : g.scrollIntoView({ behavior: 'smooth' })); }
     }));
-    const form = $('.search');
-    form && form.addEventListener('submit', (e) => e.preventDefault());
-    apply();
+  }
+  function packageFilter() {
+    const list = $('[data-pk-list]'); if (!list) return;
+    $$('.chipbar .chip[data-aud]').forEach((c) => c.addEventListener('click', () => {
+      $$('.chipbar .chip').forEach((x) => x.classList.toggle('is-on', x === c));
+      $$('.pkx', list).forEach((p) => { p.hidden = !(c.dataset.aud === 'all' || p.dataset.aud === c.dataset.aud); });
+    }));
   }
 
-  function openHash() {
-    const h = decodeURIComponent(location.hash.slice(1));
-    if (!h) return;
-    const el = document.getElementById(h);
-    if (!el) return;
-    if (el.classList.contains('t')) {
-      const b = $('.t__q', el);
-      b.setAttribute('aria-expanded', 'true'); el.classList.add('is-open');
-    }
-    hasGSAP && ScrollTrigger.refresh();
-    setTimeout(() => {
-      const off = el.classList.contains('t') || el.classList.contains('group') ? -170 : 0;
-      lenis ? lenis.scrollTo(el, { immediate: true, offset: off }) : window.scrollTo({ top: el.getBoundingClientRect().top + scrollY + off });
-    }, 60);
+  /* ----------------------------------------------- lightbox + forms */
+  function lightbox() {
+    const items = $$('[data-lb]'); if (!items.length) return;
+    const lb = d.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Photo viewer');
+    lb.innerHTML = '<button class="lb__x" aria-label="Close">&times;</button><button class="lb__p" aria-label="Previous photo">&larr;</button><button class="lb__n" aria-label="Next photo">&rarr;</button><img alt=""><p class="lb__c"></p>';
+    d.body.appendChild(lb);
+    const img = $('img', lb), cap = $('.lb__c', lb); let i = 0, last = null;
+    const show = (n) => { i = (n + items.length) % items.length; img.src = items[i].dataset.lb; img.alt = items[i].dataset.alt || ''; cap.textContent = (items[i].dataset.alt || '') + '  ·  ' + (i + 1) + ' / ' + items.length; };
+    const open = (n) => { last = d.activeElement; show(n); lb.classList.add('is-on'); if (lenis) lenis.stop(); $('.lb__x', lb).focus(); };
+    const close = () => { lb.classList.remove('is-on'); if (lenis) lenis.start(); if (last) last.focus(); };
+    items.forEach((b, n) => b.addEventListener('click', () => open(n)));
+    $('.lb__x', lb).addEventListener('click', close); $('.lb__n', lb).addEventListener('click', () => show(i + 1)); $('.lb__p', lb).addEventListener('click', () => show(i - 1));
+    lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
+    addEventListener('keydown', (e) => { if (!lb.classList.contains('is-on')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
+  }
+  function forms() {
+    $$('[data-wa-form]').forEach((f) => f.addEventListener('submit', (e) => {
+      e.preventDefault(); const lines = [f.dataset.waIntro || 'Hello Suncare Medical Diagnostics,'];
+      new FormData(f).forEach((v, k) => { if (String(v).trim()) lines.push(k + ': ' + String(v).trim()); });
+      window.open('https://wa.me/2348038260161?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+    }));
   }
 
-  /* ----------------------------------------------------------- lightbox */
-  function initLightbox() {
-    const links = $$('[data-lightbox]');
-    if (!links.length) return;
-    const lb = document.createElement('div');
-    lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Image viewer'); lb.setAttribute('aria-hidden', 'true');
-    lb.innerHTML = '<div class="lb__top"><span data-lb-count></span><button class="lb__btn" type="button" data-lb-close>Close</button></div><div class="lb__stage"><img class="lb__img" alt=""></div><div class="lb__bot"><span data-lb-cap></span><span style="display:flex;gap:.6rem"><button class="lb__btn" type="button" data-lb-prev>Prev</button><button class="lb__btn" type="button" data-lb-next>Next</button></span></div>';
-    document.body.appendChild(lb);
-    const img = $('.lb__img', lb), cap = $('[data-lb-cap]', lb), cnt = $('[data-lb-count]', lb);
-    let i = 0, isOpen = false, last = null;
-
-    const show = (n, dir = 0) => {
-      i = (n + links.length) % links.length;
-      const a = links[i], src = a.getAttribute('href');
-      const set = () => {
-        img.src = src; img.alt = $('img', a) ? $('img', a).alt : '';
-        cap.textContent = a.dataset.caption || ''; cnt.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(links.length).padStart(2, '0');
-        if (motion) gsap.fromTo(img, { clipPath: dir >= 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', scale: 1.08 }, { clipPath: 'inset(0 0 0 0)', scale: 1, duration: 1, ease: 'expo.out' });
-      };
-      set();
-    };
-    const open = (n) => {
-      last = document.activeElement; isOpen = true;
-      lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false');
-      lenis && lenis.stop(); doc.style.overflow = lenis ? '' : 'hidden';
-      show(n); $('[data-lb-close]', lb).focus({ preventScroll: true });
-    };
-    const close = () => {
-      isOpen = false; lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true');
-      lenis && lenis.start(); doc.style.overflow = '';
-      last && last.focus({ preventScroll: true });
-    };
-    links.forEach((a, n) => a.addEventListener('click', (e) => { e.preventDefault(); open(n); }));
-    $('[data-lb-close]', lb).addEventListener('click', close);
-    $('[data-lb-next]', lb).addEventListener('click', () => show(i + 1, 1));
-    $('[data-lb-prev]', lb).addEventListener('click', () => show(i - 1, -1));
-    lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lb__stage')) close(); });
-    addEventListener('keydown', (e) => {
-      if (!isOpen) return;
-      if (e.key === 'Escape') close();
-      if (e.key === 'ArrowRight') show(i + 1, 1);
-      if (e.key === 'ArrowLeft') show(i - 1, -1);
+  /* ------------------------------------------ smooth scroll + page fade */
+  function smooth() {
+    if (reduce || typeof window.Lenis === 'undefined') return;
+    lenis = new Lenis({ lerp: .11, wheelMultiplier: .9, smoothWheel: true });
+    window.__lenis = lenis;
+    const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+  }
+  function transitions() {
+    d.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.hasAttribute('download')) return;
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin) return;
+      if (u.pathname === location.pathname && u.hash) { const t = d.getElementById(u.hash.slice(1)); if (t) { e.preventDefault(); if (lenis) lenis.scrollTo(t, { offset: -90, duration: 1.2 }); else t.scrollIntoView({ behavior: 'smooth' }); history.replaceState(null, '', u.hash); } return; }
+      if (!/\.html$|\/$/.test(u.pathname) || reduce) return;
+      e.preventDefault(); root.classList.add('is-leaving'); setTimeout(() => { location.href = u.href; }, 220);
     });
+    addEventListener('pageshow', (e) => { if (e.persisted) root.classList.remove('is-leaving'); });
   }
 
-  /* --------------------------------------------------------------- boot */
   function boot() {
-    initCommon();
-    initScroll();
-    initNav();
-    initMenu();
-    initLinks();
-    initAccordions();
-    initCatalogue();
-    initLightbox();
-    initCursor();
-    initMagnetic();
-
-    if (!motion) {
-      runIntro(() => {});
-      openHash();
-      return;
-    }
-
-    const mm = gsap.matchMedia();
-    const startHero = initHero();
-    const startPage = initPageHero();
-    initHighlight();
-    initReveals();
-    initCurves();
-    initMarquee();
-    initParallaxFigs();
-    initStack(mm);
-    initBlood();
-    initHoverList();
-    initProcess();
-    initHorizontal(mm);
-    initGallery(mm);
-    initEnds();
-
-    runIntro(() => {
-      startHero && startHero();
-      startPage();
-    });
-
-    addEventListener('load', () => { ScrollTrigger.refresh(); openHash(); });
-    if (document.readyState === 'complete') openHash();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ScrollTrigger.refresh());
-    addEventListener('resize', () => refreshSoon(250));
+    hours(); smooth(); nav(); rubber(); accordions(); testMenu(); packageFilter(); lightbox(); forms(); reveals(); counters(); story(); scatter(); manifesto(); finder(); who(); journey(); parallax(); cursor(); transitions();
+    (d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve()).then(hero);
   }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
 })();

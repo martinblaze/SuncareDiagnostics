@@ -4,8 +4,8 @@
   "description": "Accurate Results. Informed Decisions. Better Outcomes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#062a1c",
-  "theme_color": "#062a1c",
+  "background_color": "#ffffff",
+  "theme_color": "#94d1f4",
   "icons": [
     {
       "src": "assets/favicon.svg",

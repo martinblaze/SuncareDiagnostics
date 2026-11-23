@@ -2,49 +2,61 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://www.suncaremedicaldiagnostics.com/</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://www.suncaremedicaldiagnostics.com/tests.html</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.suncaremedicaldiagnostics.com/blood-bank.html</loc>
-    <lastmod>2026-10-20</lastmod>
+    <loc>https://www.suncaremedicaldiagnostics.com/packages.html</loc>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.suncaremedicaldiagnostics.com/services.html</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://www.suncaremedicaldiagnostics.com/blood-bank.html</loc>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.suncaremedicaldiagnostics.com/partners.html</loc>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.suncaremedicaldiagnostics.com/about.html</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.suncaremedicaldiagnostics.com/gallery.html</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.suncaremedicaldiagnostics.com/faq.html</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.suncaremedicaldiagnostics.com/contact.html</loc>
-    <lastmod>2026-10-20</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -1,61 +1,38 @@
 # Suncare Medical Diagnostics: website
 
-Plain static site (HTML, CSS, JS). No framework, no build step needed to host it.
-Upload the project root to any static host (Netlify, Vercel static, cPanel, GitHub Pages).
+Static site (HTML, CSS, JS). No framework and no build step needed to host it.
+Upload the project root to any static host. The generated `.html` files in the root are what you deploy.
 
 ## Pages
-| File | Purpose |
-|---|---|
-| `index.html` | Home: hero, 24/7 statement, stacking services, blood bank, test menu, promise, explore links |
-| `services.html` | The six departments with their key tests and a note that radiology is not offered |
-| `tests.html` | Searchable catalogue of every test (crawlable, deep-linkable: `tests.html#genotype`) |
-| `blood-bank.html` | Landing page for the 24/7 blood bank |
-| `about.html` | Why the lab exists, values, how it works |
-| `gallery.html` | Photo mosaic with lightbox |
-| `faq.html` | Full FAQ (with FAQ structured data) |
-| `contact.html` | Address, hours, map, WhatsApp, and a form that opens WhatsApp with the message pre-filled |
-| `404.html` | Not-found page |
-| `sitemap.xml`, `robots.txt`, `site.webmanifest` | SEO / PWA basics (sitemap lists all 8 pages) |
-
-## Replacing the stock photos
-All imagery is in `assets/img/`. Overwrite a file with the lab's own photo **using the same filename** and nothing else needs to change.
-
-| File | Used for |
-|---|---|
-| `hero-1.jpg` (also `hero-2`, `collection`) | Home hero slideshow (3 slides, slow zoom) |
-| `svc-haematology / chemistry / microbiology / bloodbank.jpg` | Service cards, blood bank background |
-| `care-1`, `care-2`, `hero-3`, `reagents` | Intro, promise panels, gallery, process wheel |
-| `og.jpg` (1200x630) | Social share image, regenerate from a real photo |
-
-Landscape photos at about 2000px wide, under 300 KB each, keep it fast.
+`index`, `tests` (searchable menu of 54 tests), `packages` (9 health packages), `services`, `blood-bank`, `partners`, `about`, `gallery`, `faq`, `contact`, `404`.
 
 ## Editing content
-Facts, the test list, and FAQs live in **`tools/data.mjs`**. Page layout lives in `src/pages/*.html`.
-After editing either, regenerate the pages:
+- Facts, hours, phones, tests, packages, quality points, partner types, FAQs: **`tools/data.mjs`**
+- Page layout and copy: **`tools/pages.mjs`**
+- Regenerate pages, sitemap, robots and manifest: `node tools/build.mjs` (Node 18+)
 
-```
-node tools/build.mjs
-```
+Open items in `tools/data.mjs`: `SITE.url` (real domain) and `SITE.email` (add once the lab has a domain email).
 
-(Requires Node 18+. The generated `.html` files in the root are what you deploy.)
+## Design system (assets/css/style.css)
+Studied from three reference sites (Altitude, Jack & Jill, Mintlify) and rebuilt for a laboratory.
+- White canvas, near-black ink `#0b0c0e`, sky blue `#94d1f4` / `#1493e6`, night `#07121c` for the footer.
+- Geist (regular weight, tight leading) for interface and headlines, Fraunces (soft serif, italic accents and content titles) for editorial moments, Geist Mono for micro labels. Fonts are self-hosted in `assets/fonts/`. Photos in `assets/img/` carry a consistent grade (normalised, slightly desaturated). `assets/video/lab-reel.mp4` is a Ken Burns montage of lab photos used in one hero scene (swap in real footage later, same filename).
+- One easing curve throughout: `cubic-bezier(.23, 1, .32, 1)`. Pill buttons, 24px panels, hairline dividers.
+- Product-style components built in HTML/CSS: sample lab report, blood group card, culture and sensitivity card, package card, WhatsApp result thread.
+- Painted-sky surfaces: `assets/img/sky-*.webp` (generated, no stock photography).
 
-## Before launch: things only the lab / you can confirm
-1. **Domain.** `SITE.url` in `tools/data.mjs` is a placeholder (`https://www.suncaremedicaldiagnostics.com`). Set the real domain, rebuild. It feeds canonical tags, sitemap and structured data.
-2. **Copy accuracy.** Test descriptions, preparation notes, the "ready same day" style wording, FAQ answers, and the list of nearby towns are sensible defaults. Have the lab confirm them.
-3. **Test list.** The brief's list plus common additions. Remove anything the lab does not run.
-4. **Phone.** Only the WhatsApp number was provided; it is used for call and WhatsApp.
-5. **Geo coordinates.** Add `geo` (latitude/longitude) to the schema in `tools/build.mjs` once confirmed from Google Maps.
+## Motion (assets/js/main.js)
+Native scroll with Lenis smoothing the wheel, IntersectionObserver reveals, CSS transitions, no animation framework.
+- Hero: the headline word and the stage move together. Six scenes (report, malaria, genotype, packages, ultrasound, blood bank) change with the word; the progress dots are clickable.
+- Manifesto statement lights up word by word with inline photos; the "what do you need tested?" tabs swap a package panel.
+- "Follow a sample" timeline draws its line and warms each photo as you scroll; the visit section is photo-led with a parallax background.
+- Who-we-serve cards support arrows and mouse drag with a cursor label; the footer ends with a giant wordmark and a perforated photo-stamp strip.
+- Hero headline swaps its service word (with a thumbnail) in a sliding mask.
+- Services section keeps a sticky stage that swaps sheets as each row scrolls into the centre (desktop); each row shows its own panel on mobile.
+- Rubber buttons: a fill grows from where the cursor enters, a small spring stretches the button toward the pointer (mouse only).
+- Scattered photos drift at different speeds; the nav blurs, hides on scroll down and turns white over dark sections.
+- `prefers-reduced-motion` disables smoothing, reveals, marquees and the swap.
 
-## SEO checklist (what moves the needle for "best laboratory in Uromi / Edo State")
-Already in the code: keyword-focused titles and descriptions, one H1 per page, LocalBusiness/MedicalBusiness + FAQPage + BreadcrumbList + ItemList structured data, 24/7 opening hours schema, canonical tags, sitemap, robots, Open Graph, semantic headings, alt text, fast static pages.
-
-Off-site steps (these matter as much as the code):
-1. **Google Business Profile**: create/claim it, category "Medical laboratory", mark open 24 hours, add the address, WhatsApp number, photos, and the website link. This is the single biggest local-ranking factor.
-2. **Google Search Console**: verify the domain, submit `sitemap.xml`.
-3. **Reviews**: ask satisfied patients to leave Google reviews. Do not add review markup to the site until real reviews exist.
-4. **Consistent NAP**: use the exact same name, address and phone on Facebook, TikTok, directories (Nigerian health/business directories) and the site.
-5. **Backlinks**: link the site from the Facebook page and TikTok bio.
-6. Keep adding useful content (e.g. short guides: "Genotype test before marriage", "Malaria test: what to expect").
-
-## Tech notes
-GSAP + ScrollTrigger and Lenis are vendored locally in `assets/js/vendor/`. Everything degrades gracefully: with `prefers-reduced-motion` or if the libraries fail to load, the site is a clean, fully readable static page.
+## Images
+Optimised real photos live in `assets/img/*.webp`. Replace a file with the same name to swap it.
+The originals stay in `SUNCARE NOV_DEC CONTENT/` and are not part of the site.

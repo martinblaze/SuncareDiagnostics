@@ -46,7 +46,6 @@ ${pages.filter((p) => p.sitemap).map((p) => `  <url>\n    <loc>${SITE.url}${p.pa
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
 write('site.webmanifest', JSON.stringify({
   name: SITE.name, short_name: SITE.short, description: SITE.slogan, start_url: '/', display: 'standalone',
-  background_color: '#ffffff', theme_color: '#94d1f4', icons: [{ src: 'assets/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+  background_color: '#ffffff', theme_color: '#94d1f4', icons: [{ src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
 }, null, 2));
-write('assets/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#04223f"/><g transform="translate(5 5) scale(.75)"><circle cx="20" cy="20" r="7.5" fill="#4db4f5"/><path d="M20 3v6M20 31v6M3 20h6M31 20h6M8 8l4.2 4.2M27.8 27.8L32 32M32 8l-4.2 4.2M12.2 27.8L8 32" stroke="#ffc62e" stroke-width="2.4" stroke-linecap="square" fill="none"/></g></svg>\n`);
 console.log('done. tests:', TESTS.length, 'departments:', CATS.length);

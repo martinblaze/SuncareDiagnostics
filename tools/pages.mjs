@@ -32,7 +32,7 @@ const business = {
   slogan: SITE.slogan,
   description: 'Suncare Medical Diagnostics is a medical laboratory, ultrasound and blood banking centre at 68 Old Agbor Road, Uromi, Edo State, Nigeria. Haematology, clinical chemistry, microbiology, serology, hormones, ultrasound and 9 health packages.',
   url: SITE.url,
-  logo: `${SITE.url}/assets/favicon.svg`,
+  logo: `${SITE.url}/assets/img/brand-logo.png`,
   image: [`${SITE.url}/assets/img/og.jpg`],
   telephone: SITE.phones.map((p) => p[1]),
   priceRange: '₦₦',
@@ -72,7 +72,9 @@ export const head = (p) => `<meta charset="utf-8">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Suncare Medical Diagnostics team, Uromi, Edo State">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css">
@@ -121,7 +123,7 @@ export const TOP = (p) => `<a class="skip" href="#main">Skip to content</a>
 <div class="announce"><a href="packages.html"><b>New</b>Nine star health packages, 8% off every bundle<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
 <header class="nav" data-nav>
   <div class="shell nav__in">
-    <a class="logo" href="index.html" aria-label="Suncare Medical Diagnostics, home">${SUN}<span>Suncare</span><small>Medical Diagnostics</small></a>
+    <a class="logo" href="index.html" aria-label="Suncare Medical Diagnostics, home"><img class="logo__img" src="assets/img/brand-logo.png" alt="Suncare Medical Diagnostics" width="392" height="180"></a>
     <nav class="nav__links" aria-label="Primary">
       <div class="has-dd">
         <a class="nlink" href="services.html"${p.key === 'services' ? ' aria-current="page"' : ''}>Services ${ic('chev')}</a>
@@ -161,7 +163,7 @@ const STAMP_IMGS = ['team', 'scientist-microscope', 'tubes', 'petri', 'spectro',
 export const FOOTER = `<footer class="foot" data-night>
   <div class="shell foot__top">
     <div class="foot__brand">
-      <a class="logo" href="index.html">${SUN}<span>Suncare</span></a>
+      <a class="logo" href="index.html" aria-label="Suncare Medical Diagnostics, home"><img class="logo__img" src="assets/img/brand-logo.png" alt="Suncare Medical Diagnostics" width="392" height="180"></a>
       <p>${esc(SITE.tagline)}</p>
       ${btn('Book on WhatsApp', { wa: 'Hello Suncare Medical Diagnostics, I would like to book a test.', v: 'light', size: 'md' })}
     </div>

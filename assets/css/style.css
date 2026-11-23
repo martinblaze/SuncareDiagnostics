@@ -822,3 +822,10 @@ html.has-cur .cur { display: block; }
   .foot__cols > div:first-child { display: none; }
   .foot__cols { gap: 28px 20px; }
 }
+
+/* brand logo image (black script, transparent). Inverted to white on dark surfaces. */
+.logo__img { height: 40px; width: 114px; object-fit: fill; display: block; transition: transform .6s var(--ease), filter .4s; }
+.logo:hover .logo__img { transform: scale(1.04); }
+.nav.is-night .logo__img, .foot .logo__img { filter: invert(1); }
+.foot__brand .logo__img { height: 54px; width: 154px; }
+@media (max-width: 700px) { .logo__img { height: 34px; width: 97px; } }

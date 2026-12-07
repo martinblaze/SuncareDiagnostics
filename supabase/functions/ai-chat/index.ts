@@ -139,9 +139,28 @@ Deno.serve(async (req) => {
 
     if (!geminiRes.ok) {
       const errText = await geminiRes.text();
-      console.error("Gemini error:", errText);
-      return new Response(JSON.stringify({ error: "AI service unavailable. Please try again later." }), {
-        status: 502,
+      console.error("Gemini error:", geminiRes.status, errText);
+      const fallbackRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents,
+            generationConfig: { temperature: 0.7, topP: 0.9, maxOutputTokens: 800 },
+          }),
+        }
+      );
+      if (!fallbackRes.ok) {
+        const fbErr = await fallbackRes.text();
+        return new Response(JSON.stringify({ error: "AI service unavailable", debug: errText.slice(0, 300), fallback_debug: fbErr.slice(0, 300) }), {
+          status: 502,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const fbData = await fallbackRes.json();
+      const fbReply = fbData.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't generate a response.";
+      return new Response(JSON.stringify({ reply: fbReply }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

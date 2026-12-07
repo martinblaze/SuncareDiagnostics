@@ -111,7 +111,7 @@
 .cw__qbtn:hover{background:#eef7fd;border-color:#1493e6}
 
 .cw__inp{padding:12px;border-top:1px solid #eee;display:flex;gap:8px;flex-shrink:0}
-.cw__inp textarea{flex:1;border:1px solid #e7e9ec;border-radius:12px;padding:9px 14px;font-size:13.5px;resize:none;min-height:40px;max-height:100px;font-family:inherit;line-height:1.5;outline:none}
+.cw__inp textarea{flex:1;border:1px solid #e7e9ec;border-radius:12px;padding:9px 14px;font-size:16px;resize:none;min-height:40px;max-height:100px;font-family:inherit;line-height:1.5;outline:none}
 .cw__inp textarea:focus{border-color:#1493e6}
 .cw__inp button{width:40px;height:40px;border-radius:10px;border:none;background:var(--ink,#0b0c0e);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s}
 .cw__inp button:hover{transform:scale(1.05)}
@@ -126,7 +126,7 @@
 .cw__lform p{font-size:13px;color:#6b7178;margin-bottom:16px;line-height:1.5}
 .cw__lf-group{margin-bottom:12px}
 .cw__lf-group label{display:block;font-size:12px;font-weight:600;color:#0b0c0e;margin-bottom:4px}
-.cw__lf-group input,.cw__lf-group select,.cw__lf-group textarea{width:100%;border:1px solid #e7e9ec;border-radius:10px;padding:9px 12px;font-size:13.5px;font-family:inherit;outline:none;transition:border-color .15s}
+.cw__lf-group input,.cw__lf-group select,.cw__lf-group textarea{width:100%;border:1px solid #e7e9ec;border-radius:10px;padding:9px 12px;font-size:16px;font-family:inherit;outline:none;transition:border-color .15s}
 .cw__lf-group input:focus,.cw__lf-group select:focus,.cw__lf-group textarea:focus{border-color:#1493e6}
 .cw__lf-group textarea{min-height:70px;resize:vertical}
 .cw__lf-btn{width:100%;padding:11px;border:none;border-radius:10px;background:var(--ink,#0b0c0e);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s,opacity .15s;font-family:inherit;margin-top:4px}
@@ -380,12 +380,11 @@ How can I help you?</div>
       },
       body: JSON.stringify({ message: message, history: history }),
     });
+    var data = await res.json();
     if (!res.ok) {
-      var errBody = await res.text();
-      console.error('[ChatWidget] Edge function error ' + res.status + ':', errBody);
+      console.error('[ChatWidget] Edge function error ' + res.status + ':', JSON.stringify(data));
       throw new Error('AI unavailable (' + res.status + ')');
     }
-    var data = await res.json();
     return data.reply || data.response || data.text || 'Sorry, I could not generate a response.';
   }
 
@@ -459,6 +458,21 @@ How can I help you?</div>
   var liveMessages = [];
   var liveLoading = false;
   var liveChannel = null;
+  var LIVE_STORAGE_KEY = 'smd-live-chat';
+
+  function saveLiveState() {
+    try {
+      localStorage.setItem(LIVE_STORAGE_KEY, JSON.stringify({ user: liveUser, messages: liveMessages }));
+    } catch (e) {}
+  }
+
+  function loadLiveState() {
+    try {
+      var raw = localStorage.getItem(LIVE_STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) { return null; }
+  }
 
   function addLiveMsg(text, role) {
     var div = document.createElement('div');
@@ -467,12 +481,63 @@ How can I help you?</div>
     liveMsgs.appendChild(div);
     liveMsgs.scrollTop = liveMsgs.scrollHeight;
     liveMessages.push({ text: text, role: role, ts: Date.now() });
+    saveLiveState();
+  }
+
+  function restoreLiveMsg(text, role) {
+    var div = document.createElement('div');
+    div.className = 'cw__msg cw__msg--' + (role === 'user' ? 'user' : role === 'system' ? 'system' : 'bot');
+    div.textContent = text;
+    liveMsgs.appendChild(div);
   }
 
   function showLiveChatArea() {
     liveForm.style.display = 'none';
     liveMsgs.style.display = 'flex';
     liveInp.style.display = 'flex';
+  }
+
+  function promptPushForLiveChat() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if (Notification.permission !== 'default') return;
+    var dismissed = localStorage.getItem('cw_push_dismissed_at');
+    if (dismissed && Date.now() - Number(dismissed) < 300000) return;
+
+    setTimeout(function () {
+      addLiveMsg('Enable push notifications to get alerted when our team replies — even after you leave the site.', 'system');
+      var wrap = document.createElement('div');
+      wrap.style.cssText = 'align-self:center; display:flex; gap:8px; padding:4px 0;';
+      wrap.innerHTML = '<button class="cw__qbtn" id="cw-push-yes" style="background:#0b0c0e;color:#fff;border-color:#0b0c0e;">Enable notifications</button><button class="cw__qbtn" id="cw-push-no">Not now</button>';
+      liveMsgs.appendChild(wrap);
+      liveMsgs.scrollTop = liveMsgs.scrollHeight;
+
+      wrap.querySelector('#cw-push-yes').addEventListener('click', async function () {
+        wrap.remove();
+        try {
+          var perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            addLiveMsg('Notifications enabled! You\'ll be alerted when we reply.', 'system');
+          }
+        } catch (e) {}
+      });
+      wrap.querySelector('#cw-push-no').addEventListener('click', function () {
+        wrap.remove();
+        localStorage.setItem('cw_push_dismissed_at', String(Date.now()));
+      });
+    }, 2000);
+  }
+
+  // Restore previous live chat session on load
+  var saved = loadLiveState();
+  if (saved && saved.user && saved.user.chatId) {
+    liveUser = saved.user;
+    liveMessages = saved.messages || [];
+    showLiveChatArea();
+    for (var k = 0; k < liveMessages.length; k++) {
+      restoreLiveMsg(liveMessages[k].text, liveMessages[k].role);
+    }
+    liveMsgs.scrollTop = liveMsgs.scrollHeight;
+    pollForReplies(liveUser.chatId);
   }
 
   document.getElementById('cw-live-start').addEventListener('click', function () {
@@ -497,6 +562,7 @@ How can I help you?</div>
     addLiveMsg(firstMsg, 'user');
 
     tryConnectLiveChat(firstMsg);
+    promptPushForLiveChat();
   });
 
   async function tryConnectLiveChat(firstMessage) {
@@ -526,6 +592,7 @@ How can I help you?</div>
       var data = await res.json();
       var chatId = Array.isArray(data) ? data[0].id : data.id;
       liveUser.chatId = chatId;
+      saveLiveState();
 
       await fetch(SUPABASE_URL + '/rest/v1/live_chat_messages', {
         method: 'POST',

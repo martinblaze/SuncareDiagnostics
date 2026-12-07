@@ -69,28 +69,19 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Verify auth
+    // Auth: optional — logged-in users get user-based rate limit, anonymous gets IP-based
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    let rateLimitKey = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "anon";
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Invalid session" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (authHeader) {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+      const token = authHeader.replace("Bearer ", "");
+      const { data: { user } } = await supabase.auth.getUser(token);
+      if (user) rateLimitKey = user.id;
     }
 
     // Rate limit
-    if (!checkRateLimit(user.id)) {
+    if (!checkRateLimit(rateLimitKey)) {
       return new Response(JSON.stringify({ error: "Too many requests. Please wait a moment." }), {
         status: 429,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

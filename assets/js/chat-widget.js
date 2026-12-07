@@ -5,6 +5,7 @@
   var GEMINI_KEY = '';
   var SUPABASE_URL = '';
   var SUPABASE_KEY = '';
+  var AI_MODE = 'edge';
 
   // Find config path relative to this script's own location
   (function loadConfig() {
@@ -24,7 +25,8 @@
         GEMINI_KEY = cfg.GEMINI_API_KEY || '';
         SUPABASE_URL = cfg.SUPABASE_URL || '';
         SUPABASE_KEY = cfg.SUPABASE_ANON_KEY || '';
-        console.log('[ChatWidget] Config loaded, Gemini key:', GEMINI_KEY ? GEMINI_KEY.substring(0, 8) + '...' : 'MISSING');
+        AI_MODE = cfg.AI_MODE || 'edge';
+        console.log('[ChatWidget] Config loaded, AI mode:', AI_MODE);
       }).catch(function (err) { console.warn('[ChatWidget] Config import failed:', err); });
     } catch (err) {
       console.warn('[ChatWidget] Config setup error:', err);
@@ -358,8 +360,36 @@ How can I help you?</div>
     if (t) t.remove();
   }
 
-  async function callGemini(message) {
+  async function callAI(message) {
+    if (AI_MODE === 'edge' && SUPABASE_URL) {
+      return callEdgeFunction(message);
+    }
     if (!GEMINI_KEY) throw new Error('AI not configured');
+    return callGeminiDirect(message);
+  }
+
+  async function callEdgeFunction(message) {
+    var history = aiHistory.slice(-8).map(function (m) {
+      return { role: m.role, content: m.content };
+    });
+    var res = await fetch(SUPABASE_URL + '/functions/v1/ai-chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+      },
+      body: JSON.stringify({ message: message, history: history }),
+    });
+    if (!res.ok) {
+      var errBody = await res.text();
+      console.error('[ChatWidget] Edge function error ' + res.status + ':', errBody);
+      throw new Error('AI unavailable (' + res.status + ')');
+    }
+    var data = await res.json();
+    return data.reply || data.response || data.text || 'Sorry, I could not generate a response.';
+  }
+
+  async function callGeminiDirect(message) {
     var contents = [];
     var recent = aiHistory.slice(-8);
     for (var i = 0; i < recent.length; i++) {
@@ -398,7 +428,7 @@ How can I help you?</div>
     aiHistory.push({ role: 'user', content: msg });
     showTyping(aiMsgs);
     try {
-      var reply = await callGemini(msg);
+      var reply = await callAI(msg);
       hideTyping();
       addAiMsg(reply, 'bot');
       aiHistory.push({ role: 'assistant', content: reply });

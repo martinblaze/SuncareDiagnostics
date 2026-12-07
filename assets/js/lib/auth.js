@@ -37,7 +37,7 @@ export async function signInWithPatientNumber({ patientNumber, password }) {
 
 export async function resetPassword(email) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + '/app/reset-password.html',
+    redirectTo: window.location.origin + appBase() + 'reset-password.html',
   });
   if (error) throw error;
 }

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings | Suncare Admin</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-overlay" id="overlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__head"><img src="../assets/img/Logo.png" alt="" class="sidebar__logo"><div><div class="sidebar__title">Suncare Admin</div></div></div>
+    <nav class="sidebar__nav">
+      <a class="sidebar__link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Overview</a>
+      <a class="sidebar__link" href="bookings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Bookings</a>
+      <a class="sidebar__link" href="patients.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Patients</a>
+      <a class="sidebar__link" href="results-mgmt.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg> Results</a>
+      <a class="sidebar__link" href="chat-mgmt.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg> Messages</a>
+      <a class="sidebar__link is-active" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09"/></svg> Settings</a>
+    </nav>
+    <div class="sidebar__foot"><button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign Out</button></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__burger" id="burger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <h1 class="topbar__title">Settings</h1>
+      </div>
+          <div class="topbar__right">
+        <button class="topbar__btn" id="notif-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="page" id="page-content">
+      <div class="loader"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from '../assets/js/lib/supabase.js';
+import { requireStaff, signOut } from '../assets/js/lib/auth.js';
+import { initNotifications } from '../assets/js/lib/notifications.js';
+import { escapeHtml, showToast } from '../assets/js/lib/utils.js';
+
+const $ = (s) => document.querySelector(s);
+$('#burger').addEventListener('click', () => { $('#sidebar').classList.toggle('is-open'); $('#overlay').classList.toggle('is-open'); });
+$('#overlay').addEventListener('click', () => { $('#sidebar').classList.remove('is-open'); $('#overlay').classList.remove('is-open'); });
+$('#logout-btn').addEventListener('click', signOut);
+
+const SETTING_DEFS = [
+  { key: 'payment_instructions', label: 'Payment Instructions', type: 'textarea', hint: 'Shown to patients after booking. Include bank name, account number, account name.' },
+  { key: 'lab_about', label: 'About the Lab', type: 'textarea', hint: 'Short description shown on the website and patient portal.' },
+  { key: 'chat_response_time', label: 'Chat Response Time', type: 'text', hint: 'Displayed to patients, e.g. "Usually within 2 hours"' },
+  { key: 'ai_disclaimer', label: 'AI Health Assistant Disclaimer', type: 'textarea', hint: 'Shown before AI chat begins.' },
+  { key: 'lab_address', label: 'Lab Address', type: 'text' },
+  { key: 'lab_phone_primary', label: 'Primary Phone', type: 'text' },
+  { key: 'lab_phone_secondary', label: 'Secondary Phone', type: 'text' },
+  { key: 'lab_email', label: 'Lab Email', type: 'text' },
+  { key: 'lab_opening_hours', label: 'Opening Hours', type: 'text', hint: 'e.g. Mon-Sat 8AM - 7PM' },
+  { key: 'whatsapp_number', label: 'WhatsApp Number', type: 'text' },
+];
+
+async function init() {
+  const auth = await requireStaff(['admin']);
+  if (!auth) return;
+  initNotifications(auth.user.id);
+
+  const { data: settings } = await supabase.from('settings').select('key, value');
+  const settingsMap = {};
+  (settings || []).forEach((s) => { settingsMap[s.key] = s.value; });
+
+  const page = $('#page-content');
+  page.innerHTML = `
+    <form id="settings-form">
+      <div class="card" style="padding:24px;">
+        <h3 style="font-size:16px; margin-bottom:20px;">Lab Configuration</h3>
+        ${SETTING_DEFS.map((d) => `
+          <div class="form-group">
+            <label class="form-label" for="s-${d.key}">${d.label}</label>
+            ${d.type === 'textarea'
+              ? `<textarea class="form-input" id="s-${d.key}" data-key="${d.key}" rows="3">${escapeHtml(settingsMap[d.key] || '')}</textarea>`
+              : `<input class="form-input" id="s-${d.key}" data-key="${d.key}" value="${escapeHtml(settingsMap[d.key] || '')}">`
+            }
+            ${d.hint ? `<div class="form-hint">${d.hint}</div>` : ''}
+          </div>
+        `).join('')}
+        <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+          <button type="submit" class="btn-app btn-app--primary" id="save-btn">Save Settings</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="card" style="padding:24px; margin-top:24px;">
+      <h3 style="font-size:16px; margin-bottom:12px;">Service Areas</h3>
+      <p style="font-size:13px; color:var(--mute); margin-bottom:16px;">Home collection service areas and fees.</p>
+      <div id="areas-list"></div>
+      <button class="btn-app btn-app--secondary btn-app--sm" id="add-area-btn" style="margin-top:12px;">Add Service Area</button>
+    </div>
+
+    <div class="card" style="padding:24px; margin-top:24px;">
+      <h3 style="font-size:16px; margin-bottom:12px;">Appointment Schedule</h3>
+      <p style="font-size:13px; color:var(--mute); margin-bottom:16px;">Configure available appointment days, times and capacity.</p>
+      <div id="appt-config"></div>
+    </div>
+  `;
+
+  loadServiceAreas();
+  loadAppointmentConfig();
+
+  $('#settings-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#save-btn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    try {
+      const inputs = document.querySelectorAll('[data-key]');
+      for (const input of inputs) {
+        const key = input.dataset.key;
+        const value = input.value.trim();
+        const { error } = await supabase.from('settings').upsert({ key, value }, { onConflict: 'key' });
+        if (error) throw error;
+      }
+      showToast('Settings saved.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Save failed.', 'error');
+    }
+    btn.disabled = false;
+    btn.textContent = 'Save Settings';
+  });
+}
+
+async function loadServiceAreas() {
+  const { data: areas } = await supabase.from('service_areas').select('*').order('name');
+  const container = $('#areas-list');
+  if (!areas?.length) { container.innerHTML = '<p style="font-size:13px; color:var(--mute);">No service areas configured.</p>'; return; }
+
+  container.innerHTML = `<table style="font-size:13px;">
+    <thead><tr><th>Area</th><th>Fee (NGN)</th><th>Status</th><th></th></tr></thead>
+    <tbody>${areas.map((a) => `<tr>
+      <td>${escapeHtml(a.name)}</td>
+      <td>${a.fee?.toLocaleString()}</td>
+      <td>${a.is_active ? '<span class="badge badge--ok">Active</span>' : '<span class="badge badge--mute">Inactive</span>'}</td>
+      <td><button class="btn-app btn-app--ghost btn-app--sm toggle-area" data-id="${a.id}" data-active="${a.is_active}">${a.is_active ? 'Deactivate' : 'Activate'}</button></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+
+  container.querySelectorAll('.toggle-area').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const newActive = btn.dataset.active !== 'true';
+      await supabase.from('service_areas').update({ is_active: newActive }).eq('id', btn.dataset.id);
+      showToast(`Area ${newActive ? 'activated' : 'deactivated'}.`, 'success');
+      loadServiceAreas();
+    });
+  });
+}
+
+async function loadAppointmentConfig() {
+  const { data: configs } = await supabase.from('appointment_config').select('*').order('day_of_week');
+  const container = $('#appt-config');
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  if (!configs?.length) { container.innerHTML = '<p style="font-size:13px; color:var(--mute);">No appointment schedule configured.</p>'; return; }
+
+  container.innerHTML = `<table style="font-size:13px;">
+    <thead><tr><th>Day</th><th>Start</th><th>End</th><th>Slot Duration</th><th>Max/Slot</th><th>Status</th></tr></thead>
+    <tbody>${configs.map((c) => `<tr>
+      <td>${days[c.day_of_week] || c.day_of_week}</td>
+      <td>${c.start_time}</td>
+      <td>${c.end_time}</td>
+      <td>${c.slot_duration_minutes} min</td>
+      <td>${c.max_per_slot}</td>
+      <td>${c.is_active ? '<span class="badge badge--ok">Active</span>' : '<span class="badge badge--mute">Off</span>'}</td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+$('#page-content').addEventListener('click', (e) => {
+  if (e.target.id === 'add-area-btn') {
+    const name = prompt('Service area name:');
+    if (!name) return;
+    const fee = prompt('Collection fee (NGN):');
+    if (!fee || isNaN(fee)) return;
+    supabase.from('service_areas').insert({ name, fee: parseInt(fee), is_active: true }).then(({ error }) => {
+      if (error) showToast(error.message, 'error');
+      else { showToast('Area added.', 'success'); loadServiceAreas(); }
+    });
+  }
+});
+
+init();
+</script>
+</body>
+</html>

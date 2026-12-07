@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Collection | Suncare Admin</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-overlay" id="overlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__head"><img src="../assets/img/Logo.png" alt="" class="sidebar__logo"><div><div class="sidebar__title">Suncare Admin</div></div></div>
+    <nav class="sidebar__nav">
+      <a class="sidebar__link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Overview</a>
+      <a class="sidebar__link" href="bookings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Bookings</a>
+      <a class="sidebar__link" href="appointments.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Appointments</a>
+      <a class="sidebar__link is-active" href="home-collection.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg> Home Collection</a>
+      <a class="sidebar__link" href="patients.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Patients</a>
+      <a class="sidebar__link" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/></svg> Settings</a>
+    </nav>
+    <div class="sidebar__foot"><button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign Out</button></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__burger" id="burger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <h1 class="topbar__title">Home Collection Requests</h1>
+      </div>
+          <div class="topbar__right">
+        <button class="topbar__btn" id="notif-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="page page--wide" id="page-content">
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-tab="pending_review">Pending Review</button>
+        <button class="tab" data-tab="scheduled">Scheduled</button>
+        <button class="tab" data-tab="completed">Completed</button>
+        <button class="tab" data-tab="all">All</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Booking</th><th>Patient</th><th>Area</th><th>Address</th><th>Phone</th><th>Date</th><th>Fee</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="hc-body">
+              <tr><td colspan="9"><div class="loader"><span></span><span></span><span></span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from '../assets/js/lib/supabase.js';
+import { requireStaff, signOut } from '../assets/js/lib/auth.js';
+import { initNotifications } from '../assets/js/lib/notifications.js';
+import { createNotification } from '../assets/js/lib/api.js';
+import { formatNaira, formatDate, statusBadge, escapeHtml, showToast, confirmDialog } from '../assets/js/lib/utils.js';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+$('#burger').addEventListener('click', () => { $('#sidebar').classList.toggle('is-open'); $('#overlay').classList.toggle('is-open'); });
+$('#overlay').addEventListener('click', () => { $('#sidebar').classList.remove('is-open'); $('#overlay').classList.remove('is-open'); });
+$('#logout-btn').addEventListener('click', signOut);
+
+let currentTab = 'pending_review';
+
+$$('.tab').forEach((t) => t.addEventListener('click', () => {
+  $$('.tab').forEach((x) => x.classList.remove('is-active'));
+  t.classList.add('is-active');
+  currentTab = t.dataset.tab;
+  loadRequests();
+}));
+
+async function loadRequests() {
+  const auth = await requireStaff();
+  if (!auth) return;
+  initNotifications(auth.user.id);
+
+  let q = supabase
+    .from('home_collections')
+    .select('*, bookings(booking_ref, appointment_date, patients(user_id, full_name, patient_number, phone)), service_areas(name)')
+    .order('created_at', { ascending: false });
+
+  if (currentTab !== 'all') q = q.eq('status', currentTab);
+
+  const { data: hcs, error } = await q;
+  if (error) { showToast('Could not load requests.', 'error'); return; }
+
+  const body = $('#hc-body');
+  if (!hcs?.length) {
+    body.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--mute); padding:32px;">No ${currentTab.replace('_', ' ')} requests.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = hcs.map((h) => `
+    <tr>
+      <td><strong>${h.bookings?.booking_ref || '—'}</strong></td>
+      <td>${escapeHtml(h.bookings?.patients?.full_name || '—')}<br><span style="font-size:11px; color:var(--mute);">${h.bookings?.patients?.patient_number || ''}</span></td>
+      <td style="font-size:13px;">${escapeHtml(h.service_areas?.name || '—')}</td>
+      <td style="font-size:13px; max-width:200px;">${escapeHtml(h.address || '—')}${h.landmark ? '<br><em>' + escapeHtml(h.landmark) + '</em>' : ''}</td>
+      <td style="font-size:13px;">${escapeHtml(h.phone || h.bookings?.patients?.phone || '—')}</td>
+      <td style="font-size:13px;">${h.bookings?.appointment_date ? formatDate(h.bookings.appointment_date) : '—'}</td>
+      <td>${formatNaira(h.extra_fee || 0)}</td>
+      <td>${statusBadge(h.status)}</td>
+      <td style="white-space:nowrap;">
+        ${h.status === 'pending_review' ? `
+          <button class="btn-app btn-app--primary btn-app--sm schedule-btn" data-id="${h.id}">Schedule</button>
+          <button class="btn-app btn-app--danger btn-app--sm reject-btn" data-id="${h.id}" style="margin-left:4px;">Reject</button>
+        ` : ''}
+        ${h.status === 'scheduled' ? `
+          <button class="btn-app btn-app--primary btn-app--sm complete-btn" data-id="${h.id}">Complete</button>
+        ` : ''}
+      </td>
+    </tr>
+  `).join('');
+
+  body.querySelectorAll('.schedule-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const ok = await confirmDialog('Confirm this home collection is scheduled?');
+      if (!ok) return;
+      btn.disabled = true;
+      await supabase.from('home_collections').update({ status: 'scheduled' }).eq('id', btn.dataset.id);
+      const hc = hcs.find(x => x.id === btn.dataset.id);
+      if (hc?.bookings?.patients?.user_id) createNotification({ recipientId: hc.bookings.patients.user_id, type: 'home_collection_approved', title: 'Home Collection Scheduled', message: 'Your home sample collection for booking ' + (hc.bookings.booking_ref || '') + ' has been scheduled.', relatedId: hc.booking_id });
+      showToast('Home collection scheduled.', 'success');
+      loadRequests();
+    });
+  });
+
+  body.querySelectorAll('.reject-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const reason = prompt('Rejection reason:');
+      if (!reason) return;
+      btn.disabled = true;
+      await supabase.from('home_collections').update({ status: 'cancelled', notes: reason }).eq('id', btn.dataset.id);
+      const hcr = hcs.find(x => x.id === btn.dataset.id);
+      if (hcr?.bookings?.patients?.user_id) createNotification({ recipientId: hcr.bookings.patients.user_id, type: 'home_collection_rejected', title: 'Home Collection Cancelled', message: 'Your home collection request was cancelled: ' + reason, relatedId: hcr.booking_id });
+      showToast('Home collection rejected.', 'warn');
+      loadRequests();
+    });
+  });
+
+  body.querySelectorAll('.complete-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const ok = await confirmDialog('Mark this collection as completed?');
+      if (!ok) return;
+      btn.disabled = true;
+      await supabase.from('home_collections').update({ status: 'completed', collected_at: new Date().toISOString() }).eq('id', btn.dataset.id);
+      const hcc = hcs.find(x => x.id === btn.dataset.id);
+      if (hcc?.bookings?.patients?.user_id) createNotification({ recipientId: hcc.bookings.patients.user_id, type: 'sample_collected', title: 'Sample Collected', message: 'Your samples for booking ' + (hcc.bookings.booking_ref || '') + ' have been collected. Results will be processed.', relatedId: hcc.booking_id });
+      showToast('Collection marked complete.', 'success');
+      loadRequests();
+    });
+  });
+}
+
+loadRequests();
+</script>
+</body>
+</html>

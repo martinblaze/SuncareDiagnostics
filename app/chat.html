@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat with Lab | Suncare Medical Diagnostics</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-overlay" id="overlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__head">
+      <img src="../assets/img/Logo.png" alt="" class="sidebar__logo">
+      <div><div class="sidebar__title">Suncare</div><div class="sidebar__sub">Patient Portal</div></div>
+    </div>
+    <nav class="sidebar__nav">
+      <a class="sidebar__link" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Dashboard</a>
+      <a class="sidebar__link" href="bookings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> My Bookings</a>
+      <a class="sidebar__link" href="results.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg> Test Results</a>
+      <a class="sidebar__link is-active" href="chat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg> Chat with Lab</a>
+      <a class="sidebar__link" href="ai-assistant.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg> Health Assistant</a>
+      <a class="sidebar__link" href="book.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg> Book a Test</a>
+    </nav>
+    <div class="sidebar__foot">
+      <button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__burger" id="burger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <h1 class="topbar__title">Chat with Laboratory</h1>
+      </div>
+      <div class="topbar__right">
+        <button class="topbar__btn" id="notif-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="chat" id="chat-container">
+      <div style="padding:12px 20px; background:var(--sky-pale); font-size:13px; color:var(--blue-ink);">
+        Our personnel typically respond within 1–2 hours during working hours (Mon–Sat 8 AM – 7 PM).
+      </div>
+      <div class="chat__msgs" id="chat-msgs">
+        <div class="loader"><span></span><span></span><span></span></div>
+      </div>
+      <div class="chat__input">
+        <input type="text" id="chat-input" placeholder="Type a message..." maxlength="4000">
+        <button class="btn-app btn-app--primary" id="chat-send">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from '../assets/js/lib/supabase.js';
+import { requirePatient, signOut } from '../assets/js/lib/auth.js';
+import { getOrCreateConversation, getMessages, sendMessage, notifyAllStaff } from '../assets/js/lib/api.js';
+import { escapeHtml } from '../assets/js/lib/utils.js';
+import { initNotifications } from '../assets/js/lib/notifications.js';
+
+const $ = (s) => document.querySelector(s);
+$('#burger').addEventListener('click', () => { $('#sidebar').classList.toggle('is-open'); $('#overlay').classList.toggle('is-open'); });
+$('#overlay').addEventListener('click', () => { $('#sidebar').classList.remove('is-open'); $('#overlay').classList.remove('is-open'); });
+$('#logout-btn').addEventListener('click', signOut);
+
+(async () => {
+  const auth = await requirePatient();
+  if (!auth) return;
+  const { user, patient } = auth;
+  initNotifications(user.id);
+
+  const conversation = await getOrCreateConversation(patient.id);
+  const msgsEl = $('#chat-msgs');
+  const input = $('#chat-input');
+  const sendBtn = $('#chat-send');
+
+  async function loadMessages() {
+    const messages = await getMessages(conversation.id);
+    msgsEl.innerHTML = messages.length ? '' : '<p style="text-align:center; color:var(--mute); padding:32px;">No messages yet. Send a message to start a conversation.</p>';
+
+    messages.forEach((m) => {
+      const isMe = m.sender_id === user.id;
+      const time = new Date(m.created_at).toLocaleString('en-NG', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' });
+      msgsEl.innerHTML += `
+        <div class="chat__bubble chat__bubble--${isMe ? 'me' : 'them'}">
+          ${!isMe ? `<div style="font-size:12px; font-weight:500; margin-bottom:4px;">${escapeHtml(m.profiles?.full_name || 'Staff')}</div>` : ''}
+          ${escapeHtml(m.content)}
+          <div class="chat__bubble__time">${time}</div>
+        </div>`;
+    });
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  await loadMessages();
+
+  // Realtime subscription
+  supabase
+    .channel('chat-' + conversation.id)
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'messages',
+      filter: `conversation_id=eq.${conversation.id}`,
+    }, (payload) => {
+      const m = payload.new;
+      if (m.sender_id === user.id) return;
+      const time = new Date(m.created_at).toLocaleString('en-NG', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' });
+      msgsEl.innerHTML += `
+        <div class="chat__bubble chat__bubble--them">
+          <div style="font-size:12px; font-weight:500; margin-bottom:4px;">Staff</div>
+          ${escapeHtml(m.content)}
+          <div class="chat__bubble__time">${time}</div>
+        </div>`;
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    })
+    .subscribe();
+
+  async function send() {
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    sendBtn.disabled = true;
+
+    try {
+      await sendMessage(conversation.id, user.id, 'patient', text);
+      notifyAllStaff({ type: 'general', title: 'New Patient Message', message: (patient.full_name || 'A patient') + ' sent a message: ' + text.slice(0, 80) + (text.length > 80 ? '...' : ''), relatedId: conversation.id });
+      const time = new Date().toLocaleString('en-NG', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' });
+      msgsEl.innerHTML += `
+        <div class="chat__bubble chat__bubble--me">
+          ${escapeHtml(text)}
+          <div class="chat__bubble__time">${time}</div>
+        </div>`;
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    } catch (err) {
+      input.value = text;
+      alert('Could not send message. Please try again.');
+    }
+    sendBtn.disabled = false;
+    input.focus();
+  }
+
+  sendBtn.addEventListener('click', send);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+})();
+</script>
+</body>
+</html>

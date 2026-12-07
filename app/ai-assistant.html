@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Assistant | Suncare Medical Diagnostics</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+  .ai-layout { display:flex; flex-direction:column; height:calc(100vh - 64px); }
+  .ai-disclaimer { padding:14px 20px; background:var(--warn-pale); border-bottom:1px solid var(--line); font-size:13px; color:var(--ink); line-height:1.5; }
+  .ai-disclaimer strong { color:var(--warn); }
+  .ai-messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px; }
+  .ai-msg { max-width:80%; padding:12px 16px; border-radius:16px; font-size:14px; line-height:1.6; white-space:pre-wrap; word-wrap:break-word; }
+  .ai-msg--user { align-self:flex-end; background:var(--blue); color:#fff; border-bottom-right-radius:4px; }
+  .ai-msg--ai { align-self:flex-start; background:var(--wash); border-bottom-left-radius:4px; }
+  .ai-msg--ai strong { color:var(--blue); }
+  .ai-msg--system { align-self:center; background:transparent; color:var(--mute); font-size:12px; text-align:center; padding:4px 12px; }
+  .ai-input { padding:12px 16px; border-top:1px solid var(--line); display:flex; gap:8px; background:var(--paper); }
+  .ai-input textarea { flex:1; border:1px solid var(--line); border-radius:14px; padding:10px 16px; font-size:14px; resize:none; min-height:44px; max-height:120px; font-family:inherit; line-height:1.5; }
+  .ai-input textarea:focus { border-color:var(--blue); outline:none; }
+  .ai-typing { display:flex; gap:4px; padding:8px 16px; }
+  .ai-typing span { width:6px; height:6px; border-radius:50%; background:var(--mute); animation:blink 1.4s infinite; }
+  .ai-typing span:nth-child(2) { animation-delay:.2s; }
+  .ai-typing span:nth-child(3) { animation-delay:.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.3} 40%{opacity:1} }
+  .quick-btns { display:flex; flex-wrap:wrap; gap:6px; padding:0 20px 12px; }
+  .quick-btn { background:var(--wash); border:1px solid var(--line); border-radius:20px; padding:6px 14px; font-size:13px; cursor:pointer; transition:all .15s; }
+  .quick-btn:hover { background:var(--blue-pale); border-color:var(--blue); }
+  @media (max-width:600px) {
+    .ai-msg { max-width:90%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-overlay" id="overlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__head"><img src="../assets/img/Logo.png" alt="" class="sidebar__logo"><div><div class="sidebar__title">Suncare</div><div class="sidebar__sub">Patient Portal</div></div></div>
+    <nav class="sidebar__nav">
+      <a class="sidebar__link" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Dashboard</a>
+      <a class="sidebar__link" href="book.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Book a Test</a>
+      <a class="sidebar__link" href="bookings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg> My Bookings</a>
+      <a class="sidebar__link" href="results.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg> Results</a>
+      <a class="sidebar__link" href="chat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg> Chat with Lab</a>
+      <a class="sidebar__link is-active" href="ai-assistant.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg> Health Assistant</a>
+      <a class="sidebar__link" href="profile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg> Profile</a>
+    </nav>
+    <div class="sidebar__foot"><button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign Out</button></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__burger" id="burger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <h1 class="topbar__title">Health Assistant</h1>
+      </div>
+      <div class="topbar__right">
+        <button class="topbar__btn" id="notif-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
+        </button>
+        <button class="btn-app btn-app--ghost btn-app--sm" id="clear-btn">Clear Chat</button>
+      </div>
+    </header>
+
+    <div class="ai-layout">
+      <div class="ai-disclaimer">
+        <strong>Important:</strong> This assistant provides general health information only. It is <strong>not a doctor</strong> and cannot diagnose conditions or prescribe treatment. Always consult a qualified healthcare professional for medical advice. For emergencies, call 112 or go to your nearest hospital.
+      </div>
+
+      <div class="ai-messages" id="messages">
+        <div class="ai-msg ai-msg--ai">Hello! I'm Suncare's health information assistant. I can help you understand medical tests, explain health topics, or answer questions about our laboratory services.
+
+How can I help you today?</div>
+      </div>
+
+      <div class="quick-btns" id="quick-btns">
+        <button class="quick-btn">What tests do you offer?</button>
+        <button class="quick-btn">What is a full blood count?</button>
+        <button class="quick-btn">How do I prepare for a blood test?</button>
+        <button class="quick-btn">What does my genotype mean?</button>
+        <button class="quick-btn">Where is Suncare located?</button>
+      </div>
+
+      <div class="ai-input">
+        <textarea id="msg-input" placeholder="Ask a health question..." rows="1"></textarea>
+        <button class="btn-app btn-app--primary" id="send-btn" style="height:44px; padding:0 20px;">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { GEMINI_API_KEY, AI_MODE, SUPABASE_URL } from '../assets/js/lib/config.js';
+import { initNotifications } from '../assets/js/lib/notifications.js';
+
+const $ = (s) => document.querySelector(s);
+$('#burger').addEventListener('click', () => { $('#sidebar').classList.toggle('is-open'); $('#overlay').classList.toggle('is-open'); });
+$('#overlay').addEventListener('click', () => { $('#sidebar').classList.remove('is-open'); $('#overlay').classList.remove('is-open'); });
+
+// Optional auth — show sidebar/logout only if logged in
+try {
+  const { supabase } = await import('../assets/js/lib/supabase.js');
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    initNotifications(user.id);
+    $('#logout-btn').style.display = '';
+    $('#logout-btn').addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      location.reload();
+    });
+  } else {
+    $('#logout-btn').style.display = 'none';
+    $('#sidebar').querySelector('.sidebar__nav').querySelectorAll('a:not(.is-active)').forEach(a => {
+      a.style.opacity = '.4';
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (confirm('You need to sign in to access that page. Go to login?')) {
+          location.href = 'login.html?redirect=' + encodeURIComponent(a.getAttribute('href'));
+        }
+      });
+    });
+  }
+} catch (e) {
+  $('#logout-btn').style.display = 'none';
+}
+
+const SYSTEM_PROMPT = `You are a health information assistant for Suncare Medical Diagnostics, a medical laboratory in Uromi, Edo State, Nigeria.
+
+ROLE:
+- Provide general health education and information
+- Explain what common medical tests are for
+- Help patients understand medical terminology
+- Suggest which tests might be relevant for common symptoms (as general guidance, not diagnosis)
+- Provide information about Suncare's available tests and services
+
+STRICT RULES:
+1. You are NOT a doctor. NEVER diagnose conditions or prescribe treatments.
+2. ALWAYS recommend consulting a qualified healthcare professional for medical decisions.
+3. For emergencies, tell the patient to call emergency services or visit the nearest hospital immediately.
+4. Do NOT interpret specific test results with specific numbers. Explain what the test measures generally.
+5. Do NOT provide dosage information for any medication.
+6. Keep responses concise (under 200 words when possible).
+7. Be warm, respectful, and use simple language.
+8. If asked about Suncare: 68 Old Agbor Road (Idijie Junction), Uromi. Mon-Sat 8AM-7PM. Phone: 0803 826 0161.
+9. If a question is outside health/medical topics, politely redirect.
+10. NEVER share patient data, results, or personal information.
+
+AVAILABLE TESTS: Haematology, Clinical Chemistry, Microbiology, Serology, Hormones & Fertility, Ultrasound, Blood Bank, Urinalysis, Parasitology.
+
+When suggesting tests, add: "Please consult with your doctor who can recommend the most appropriate tests for your situation."`;
+
+let conversationHistory = [];
+let isLoading = false;
+
+const messagesEl = $('#messages');
+const inputEl = $('#msg-input');
+
+function addMessage(content, role) {
+  const div = document.createElement('div');
+  div.className = `ai-msg ai-msg--${role === 'user' ? 'user' : 'ai'}`;
+  div.textContent = content;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'ai-msg ai-msg--ai';
+  div.id = 'typing';
+  div.innerHTML = '<div class="ai-typing"><span></span><span></span><span></span></div>';
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function removeTyping() {
+  const el = $('#typing');
+  if (el) el.remove();
+}
+
+async function callGeminiDirect(message) {
+  const contents = [
+    { role: 'user', parts: [{ text: 'System instruction: ' + SYSTEM_PROMPT }] },
+    { role: 'model', parts: [{ text: 'Understood. I am a health information assistant for Suncare Medical Diagnostics. How can I help you today?' }] },
+  ];
+
+  const recent = conversationHistory.slice(-20);
+  for (const msg of recent) {
+    contents.push({
+      role: msg.role === 'user' ? 'user' : 'model',
+      parts: [{ text: msg.content }],
+    });
+  }
+  contents.push({ role: 'user', parts: [{ text: message }] });
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents,
+        generationConfig: { temperature: 0.7, topP: 0.9, maxOutputTokens: 800 },
+        safetySettings: [
+          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+        ],
+      }),
+    }
+  );
+
+  if (!res.ok) throw new Error('AI service unavailable');
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || 'I apologize, I could not generate a response. Please try again.';
+}
+
+async function callEdgeFunction(message) {
+  let token = '';
+  try {
+    const { supabase } = await import('../assets/js/lib/supabase.js');
+    const { data: { session } } = await supabase.auth.getSession();
+    token = session?.access_token || '';
+  } catch (e) {}
+  if (!token) throw new Error('Edge function requires login. Using direct mode instead.');
+
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/ai-chat`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({ message, history: conversationHistory.slice(-20) }),
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'AI service unavailable');
+  return data.reply;
+}
+
+async function sendMessage(text) {
+  if (isLoading || !text.trim()) return;
+  const message = text.trim().slice(0, 2000);
+  isLoading = true;
+  inputEl.value = '';
+  $('#send-btn').disabled = true;
+  $('#quick-btns').style.display = 'none';
+
+  addMessage(message, 'user');
+  conversationHistory.push({ role: 'user', content: message });
+  showTyping();
+
+  try {
+    const reply = AI_MODE === 'edge'
+      ? await callEdgeFunction(message)
+      : await callGeminiDirect(message);
+
+    removeTyping();
+    addMessage(reply, 'ai');
+    conversationHistory.push({ role: 'assistant', content: reply });
+  } catch (err) {
+    removeTyping();
+    addMessage('Sorry, I am unable to respond right now. Please try again in a moment, or contact the lab directly at 0803 826 0161.', 'ai');
+  }
+
+  isLoading = false;
+  $('#send-btn').disabled = false;
+  inputEl.focus();
+}
+
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(inputEl.value); }
+});
+$('#send-btn').addEventListener('click', () => sendMessage(inputEl.value));
+
+// Quick buttons
+$('#quick-btns').addEventListener('click', (e) => {
+  if (e.target.classList.contains('quick-btn')) sendMessage(e.target.textContent);
+});
+
+// Clear chat
+$('#clear-btn').addEventListener('click', () => {
+  conversationHistory = [];
+  messagesEl.innerHTML = `<div class="ai-msg ai-msg--ai">Hello! I'm Suncare's health information assistant. I can help you understand medical tests, explain health topics, or answer questions about our laboratory services.
+
+How can I help you today?</div>`;
+  $('#quick-btns').style.display = 'flex';
+});
+
+// Auto-resize textarea
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+});
+
+// No auth required — AI assistant works for everyone
+</script>
+</body>
+</html>

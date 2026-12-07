@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Management | Suncare Admin</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-overlay" id="overlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__head"><img src="../assets/img/Logo.png" alt="" class="sidebar__logo"><div><div class="sidebar__title">Suncare Admin</div></div></div>
+    <nav class="sidebar__nav">
+      <a class="sidebar__link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Overview</a>
+      <a class="sidebar__link" href="bookings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Bookings</a>
+      <a class="sidebar__link" href="patients.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Patients</a>
+      <a class="sidebar__link is-active" href="staff.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg> Staff</a>
+      <a class="sidebar__link" href="reports.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 20V10M12 20V4M6 20v-6"/></svg> Reports</a>
+      <a class="sidebar__link" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/></svg> Settings</a>
+    </nav>
+    <div class="sidebar__foot"><button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign Out</button></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__burger" id="burger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <h1 class="topbar__title">Staff Management</h1>
+      </div>
+          <div class="topbar__right">
+        <button class="topbar__btn" id="notif-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="page" id="page-content">
+      <p style="font-size:13px; color:var(--warn); margin-bottom:16px; padding:10px 14px; background:var(--warn-pale); border-radius:8px;">
+        Staff accounts must be created via Supabase Auth (or an Edge Function) and then assigned a role here. Directly creating accounts from the browser is not supported for security reasons.
+      </p>
+
+      <div class="card">
+        <div class="card__head"><span class="card__title">Staff Members</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="staff-body">
+              <tr><td colspan="6"><div class="loader"><span></span><span></span><span></span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Role change modal -->
+<div id="role-modal" style="display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.5); padding:40px 20px; overflow-y:auto;">
+  <div style="max-width:400px; margin:0 auto; background:var(--paper); border-radius:16px; padding:24px;">
+    <h3 style="font-size:16px; margin-bottom:16px;">Change Staff Role</h3>
+    <p style="font-size:13px; margin-bottom:12px;" id="rm-name"></p>
+    <div class="form-group">
+      <label class="form-label">Role</label>
+      <select class="form-input" id="rm-role">
+        <option value="admin">Admin</option>
+        <option value="receptionist">Receptionist</option>
+        <option value="lab_personnel">Lab Personnel</option>
+        <option value="accountant">Accountant</option>
+      </select>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+      <button class="btn-app btn-app--secondary" id="rm-cancel">Cancel</button>
+      <button class="btn-app btn-app--primary" id="rm-save">Update Role</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from '../assets/js/lib/supabase.js';
+import { requireStaff, signOut } from '../assets/js/lib/auth.js';
+import { initNotifications } from '../assets/js/lib/notifications.js';
+import { escapeHtml, showToast, confirmDialog } from '../assets/js/lib/utils.js';
+
+const $ = (s) => document.querySelector(s);
+$('#burger').addEventListener('click', () => { $('#sidebar').classList.toggle('is-open'); $('#overlay').classList.toggle('is-open'); });
+$('#overlay').addEventListener('click', () => { $('#sidebar').classList.remove('is-open'); $('#overlay').classList.remove('is-open'); });
+$('#logout-btn').addEventListener('click', signOut);
+$('#rm-cancel').addEventListener('click', () => { $('#role-modal').style.display = 'none'; });
+
+let selectedStaffProfileId = null;
+
+async function loadStaff() {
+  const auth = await requireStaff(['admin']);
+  if (!auth) return;
+  initNotifications(auth.user.id);
+
+  const { data: staff, error } = await supabase
+    .from('staff')
+    .select('*, profiles(full_name, email, role)')
+    .order('created_at', { ascending: false });
+
+  if (error) { showToast('Could not load staff.', 'error'); return; }
+
+  const body = $('#staff-body');
+  if (!staff?.length) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--mute); padding:32px;">No staff members found.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = staff.map((s) => `
+    <tr>
+      <td><strong>${escapeHtml(s.profiles?.full_name || '—')}</strong></td>
+      <td style="font-size:13px;">${escapeHtml(s.profiles?.email || '—')}</td>
+      <td><span class="badge badge--blue">${(s.profiles?.role || '').replace('_', ' ')}</span></td>
+      <td style="font-size:13px;">${escapeHtml(s.department || '—')}</td>
+      <td>${s.is_active ? '<span class="badge badge--ok">Active</span>' : '<span class="badge badge--mute">Inactive</span>'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn-app btn-app--ghost btn-app--sm change-role" data-uid="${s.user_id}" data-name="${escapeHtml(s.profiles?.full_name || '')}" data-role="${s.profiles?.role || ''}">Change Role</button>
+        <button class="btn-app btn-app--ghost btn-app--sm toggle-active" data-id="${s.id}" data-active="${s.is_active}" style="margin-left:4px;">${s.is_active ? 'Deactivate' : 'Activate'}</button>
+      </td>
+    </tr>
+  `).join('');
+
+  body.querySelectorAll('.change-role').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedStaffProfileId = btn.dataset.uid;
+      $('#rm-name').textContent = btn.dataset.name;
+      $('#rm-role').value = btn.dataset.role;
+      $('#role-modal').style.display = 'block';
+    });
+  });
+
+  body.querySelectorAll('.toggle-active').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const newActive = btn.dataset.active !== 'true';
+      const ok = await confirmDialog(`${newActive ? 'Activate' : 'Deactivate'} this staff member?`);
+      if (!ok) return;
+      await supabase.from('staff').update({ is_active: newActive }).eq('id', btn.dataset.id);
+      showToast(`Staff ${newActive ? 'activated' : 'deactivated'}.`, 'success');
+      loadStaff();
+    });
+  });
+}
+
+$('#rm-save').addEventListener('click', async () => {
+  if (!selectedStaffProfileId) return;
+  const newRole = $('#rm-role').value;
+  const { error } = await supabase.from('profiles').update({ role: newRole }).eq('id', selectedStaffProfileId);
+  if (error) { showToast(error.message, 'error'); return; }
+  showToast('Role updated.', 'success');
+  $('#role-modal').style.display = 'none';
+  loadStaff();
+});
+
+loadStaff();
+</script>
+</body>
+</html>

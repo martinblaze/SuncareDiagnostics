@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports | Suncare Admin</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-overlay" id="overlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__head"><img src="../assets/img/Logo.png" alt="" class="sidebar__logo"><div><div class="sidebar__title">Suncare Admin</div></div></div>
+    <nav class="sidebar__nav">
+      <a class="sidebar__link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Overview</a>
+      <a class="sidebar__link" href="bookings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Bookings</a>
+      <a class="sidebar__link" href="patients.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Patients</a>
+      <a class="sidebar__link is-active" href="reports.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 20V10M12 20V4M6 20v-6"/></svg> Reports</a>
+      <a class="sidebar__link" href="staff.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg> Staff</a>
+      <a class="sidebar__link" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/></svg> Settings</a>
+    </nav>
+    <div class="sidebar__foot"><button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign Out</button></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__burger" id="burger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <h1 class="topbar__title">Reports</h1>
+      </div>
+          <div class="topbar__right">
+        <button class="topbar__btn" id="notif-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="page" id="page-content">
+      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; align-items:end;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">From</label>
+          <input type="date" id="f-from" class="form-input" style="width:auto;">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">To</label>
+          <input type="date" id="f-to" class="form-input" style="width:auto;">
+        </div>
+        <button class="btn-app btn-app--primary btn-app--sm" id="run-btn" style="height:38px;">Generate Report</button>
+        <button class="btn-app btn-app--secondary btn-app--sm" id="csv-btn" style="height:38px;">Export CSV</button>
+      </div>
+
+      <div class="stats" id="summary-stats" style="margin-bottom:24px;"></div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card__head"><span class="card__title">Revenue by Test</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Test Name</th><th>Bookings</th><th>Revenue (NGN)</th></tr></thead>
+            <tbody id="test-revenue"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head"><span class="card__title">Booking Details</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ref</th><th>Patient</th><th>Date</th><th>Tests</th><th>Amount</th><th>Status</th><th>Payment</th></tr></thead>
+            <tbody id="booking-details"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from '../assets/js/lib/supabase.js';
+import { requireStaff, signOut } from '../assets/js/lib/auth.js';
+import { initNotifications } from '../assets/js/lib/notifications.js';
+import { formatNaira, formatDate, statusBadge, escapeHtml, showToast } from '../assets/js/lib/utils.js';
+
+const $ = (s) => document.querySelector(s);
+$('#burger').addEventListener('click', () => { $('#sidebar').classList.toggle('is-open'); $('#overlay').classList.toggle('is-open'); });
+$('#overlay').addEventListener('click', () => { $('#sidebar').classList.remove('is-open'); $('#overlay').classList.remove('is-open'); });
+$('#logout-btn').addEventListener('click', signOut);
+
+// Default to current month
+const now = new Date();
+$('#f-from').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+$('#f-to').value = now.toISOString().split('T')[0];
+
+let reportData = [];
+
+$('#run-btn').addEventListener('click', generateReport);
+$('#csv-btn').addEventListener('click', exportCSV);
+
+async function generateReport() {
+  const auth = await requireStaff(['admin', 'accountant']);
+  if (!auth) return;
+  initNotifications(auth.user.id);
+
+  const from = $('#f-from').value;
+  const to = $('#f-to').value;
+  if (!from || !to) { showToast('Please select date range.', 'error'); return; }
+
+  const { data: bookings, error } = await supabase
+    .from('bookings')
+    .select('*, booking_items(item_name, item_price), patients(full_name, patient_number)')
+    .gte('created_at', from + 'T00:00:00')
+    .lte('created_at', to + 'T23:59:59')
+    .order('created_at', { ascending: false });
+
+  if (error) { showToast('Report generation failed.', 'error'); return; }
+  reportData = bookings || [];
+
+  const total = bookings.reduce((s, b) => s + (b.total_amount || 0), 0);
+  const verified = bookings.filter((b) => b.payment_status === 'verified');
+  const verifiedTotal = verified.reduce((s, b) => s + (b.total_amount || 0), 0);
+  const completed = bookings.filter((b) => b.status === 'completed');
+  const pending = bookings.filter((b) => b.status === 'pending');
+
+  $('#summary-stats').innerHTML = `
+    <div class="stat stat--blue"><div class="stat__label">Total Bookings</div><div class="stat__val">${bookings.length}</div></div>
+    <div class="stat stat--blue"><div class="stat__label">Total Revenue</div><div class="stat__val">${formatNaira(total)}</div></div>
+    <div class="stat stat--ok"><div class="stat__label">Verified Payments</div><div class="stat__val">${formatNaira(verifiedTotal)}</div><div class="stat__sub">${verified.length} bookings</div></div>
+    <div class="stat stat--ok"><div class="stat__label">Completed</div><div class="stat__val">${completed.length}</div></div>
+    <div class="stat stat--warn"><div class="stat__label">Pending</div><div class="stat__val">${pending.length}</div></div>
+  `;
+
+  // Revenue by test
+  const testMap = {};
+  bookings.forEach((b) => {
+    (b.booking_items || []).forEach((item) => {
+      if (!testMap[item.item_name]) testMap[item.item_name] = { count: 0, revenue: 0 };
+      testMap[item.item_name].count++;
+      testMap[item.item_name].revenue += item.item_price || 0;
+    });
+  });
+
+  const testRows = Object.entries(testMap).sort((a, b) => b[1].revenue - a[1].revenue);
+  $('#test-revenue').innerHTML = testRows.length
+    ? testRows.map(([name, d]) => `<tr><td>${escapeHtml(name)}</td><td>${d.count}</td><td>${formatNaira(d.revenue)}</td></tr>`).join('')
+    : '<tr><td colspan="3" style="text-align:center; color:var(--mute); padding:24px;">No data for selected period.</td></tr>';
+
+  // Booking details
+  $('#booking-details').innerHTML = bookings.length
+    ? bookings.map((b) => `<tr>
+      <td><strong>${b.booking_ref}</strong></td>
+      <td>${escapeHtml(b.patients?.full_name || '—')}</td>
+      <td style="font-size:13px;">${formatDate(b.created_at)}</td>
+      <td style="font-size:13px;">${(b.booking_items || []).map((i) => escapeHtml(i.item_name)).join(', ')}</td>
+      <td>${formatNaira(b.total_amount)}</td>
+      <td>${statusBadge(b.status)}</td>
+      <td>${statusBadge(b.payment_status)}</td>
+    </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center; color:var(--mute); padding:24px;">No bookings in this period.</td></tr>';
+}
+
+function exportCSV() {
+  if (!reportData.length) { showToast('Generate a report first.', 'error'); return; }
+
+  const rows = [['Booking Ref', 'Patient', 'Patient Number', 'Date', 'Tests', 'Amount', 'Status', 'Payment Status']];
+  reportData.forEach((b) => {
+    rows.push([
+      b.booking_ref,
+      b.patients?.full_name || '',
+      b.patients?.patient_number || '',
+      new Date(b.created_at).toLocaleDateString(),
+      (b.booking_items || []).map((i) => i.item_name).join('; '),
+      b.total_amount,
+      b.status,
+      b.payment_status,
+    ]);
+  });
+
+  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `suncare-report-${$('#f-from').value}-to-${$('#f-to').value}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+generateReport();
+</script>
+</body>
+</html>

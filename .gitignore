@@ -1,6 +1,13 @@
 
+# secrets
+.env
+.env.local
+
+# supabase local
+supabase/.temp/
+
 # private source material
 SUNCARE NOV_DEC CONTENT/
-BUSINESS DOCUMENT.docx
+BUSINESS DOCUMENT.*
 refs/
 Suncare Medical Diagnostics.txt

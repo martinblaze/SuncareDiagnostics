@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a Test Online | Suncare Medical Diagnostics</title>
+<meta name="description" content="Book laboratory tests online at Suncare Medical Diagnostics, Uromi. Choose your tests, select a date and pay conveniently.">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+<style>
+  body { background: var(--paper); }
+  .book-header { background: linear-gradient(135deg, var(--sky-pale), var(--paper)); padding: 32px 24px; border-bottom: 1px solid var(--line); }
+  .book-header__inner { max-width: 900px; margin: 0 auto; }
+  .book-header h1 { font: 500 28px/1.2 var(--f-s); letter-spacing: -.03em; margin-bottom: 6px; }
+  .book-header p { font-size: 15px; color: var(--mute); }
+  .book-nav { display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--paper); position: sticky; top: 0; z-index: 10; }
+  .book-nav a { font-size: 14px; color: var(--mute); }
+  .book-wrap { max-width: 900px; margin: 0 auto; padding: 24px; }
+  .steps { display: flex; gap: 4px; margin-bottom: 32px; }
+  .step { flex: 1; height: 4px; border-radius: 2px; background: var(--line); transition: background .4s; }
+  .step.is-done { background: var(--blue); }
+  .step.is-active { background: var(--sky); }
+  .step-panel { display: none; }
+  .step-panel.is-active { display: block; }
+  .test-pick { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; transition: border-color .2s, background .2s; }
+  .test-pick:hover { background: var(--soft); }
+  .test-pick.is-selected { border-color: var(--blue); background: var(--blue-pale); }
+  .test-pick__info { flex: 1; min-width: 0; }
+  .test-pick__name { font-weight: 500; font-size: 14px; }
+  .test-pick__cat { font-size: 12px; color: var(--mute); }
+  .test-pick__price { font-weight: 500; font-size: 15px; white-space: nowrap; }
+  .test-pick__check { width: 20px; height: 20px; border: 2px solid var(--line); border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .2s, border-color .2s; }
+  .test-pick.is-selected .test-pick__check { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .cart-summary { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 20px; }
+  .cart-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .cart-item:last-child { border-bottom: 0; }
+  .cart-total { display: flex; justify-content: space-between; padding-top: 12px; font-weight: 600; font-size: 16px; border-top: 2px solid var(--line); margin-top: 8px; }
+  .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+  .slot { padding: 10px; border: 1px solid var(--line); border-radius: 8px; text-align: center; cursor: pointer; font-size: 14px; transition: all .2s; }
+  .slot:hover { border-color: var(--blue); background: var(--blue-pale); }
+  .slot.is-selected { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .slot.is-full { opacity: .4; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; margin-top: 24px; }
+  .search-wrap { position: relative; margin-bottom: 16px; }
+  .search-wrap input { width: 100%; height: 44px; padding: 0 14px 0 40px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; }
+  .search-wrap input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px var(--blue-pale); }
+  .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--mute); }
+  .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .cat-chip { padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .2s; }
+  .cat-chip:hover { border-color: var(--blue); }
+  .cat-chip.is-active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .review-section { margin-bottom: 20px; }
+  .review-section h3 { font-size: 14px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .review-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="book-nav">
+  <a href="/">← Back to website</a>
+</div>
+
+<div class="book-header">
+  <div class="book-header__inner">
+    <h1>Book a Laboratory Test</h1>
+    <p>Select your tests, pick a date and time, and complete your booking online.</p>
+  </div>
+</div>
+
+<div class="book-wrap">
+  <div class="steps" id="steps">
+    <div class="step is-active"></div>
+    <div class="step"></div>
+    <div class="step"></div>
+    <div class="step"></div>
+    <div class="step"></div>
+  </div>
+
+  <!-- Step 1: Select Tests -->
+  <div class="step-panel is-active" id="panel-1">
+    <h2 style="font-size:20px; margin-bottom:4px;">Select Tests</h2>
+    <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">Choose one or more tests or packages.</p>
+
+    <div class="cat-chips" id="cat-chips"></div>
+
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+      <input type="text" id="test-search" placeholder="Search tests...">
+    </div>
+
+    <div id="test-list"></div>
+    <div id="test-empty" style="display:none; text-align:center; padding:32px; color:var(--mute);">No tests match your search.</div>
+
+    <div class="cart-summary" id="cart-summary" style="display:none;">
+      <h3 style="font-size:14px; margin-bottom:12px;">Selected Tests</h3>
+      <div id="cart-items"></div>
+      <div class="cart-total">
+        <span>Total</span>
+        <span id="cart-total-amount"></span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-app btn-app--primary" id="next-1" disabled>Continue to Appointment →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Collection Method & Appointment -->
+  <div class="step-panel" id="panel-2">
+    <h2 style="font-size:20px; margin-bottom:4px;">Collection Method &amp; Appointment</h2>
+    <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">Choose how you'd like to provide your sample.</p>
+
+    <div class="form-group">
+      <label class="form-label">Collection Method <span class="req">*</span></label>
+      <div style="display:flex; gap:10px;">
+        <label class="test-pick" style="flex:1; cursor:pointer;" id="method-walkin">
+          <input type="radio" name="method" value="walk_in" checked style="display:none;">
+          <div class="test-pick__info">
+            <div class="test-pick__name">Visit Laboratory</div>
+            <div class="test-pick__cat">Come to our centre at Uromi</div>
+          </div>
+        </label>
+        <label class="test-pick" style="flex:1; cursor:pointer;" id="method-home">
+          <input type="radio" name="method" value="home_collection" style="display:none;">
+          <div class="test-pick__info">
+            <div class="test-pick__name">Home Collection</div>
+            <div class="test-pick__cat">We come to you (Uromi area)</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div id="home-fields" style="display:none;">
+      <div class="form-group">
+        <label class="form-label" for="hc-area">Service Area <span class="req">*</span></label>
+        <select class="form-input" id="hc-area"><option value="">Select area</option></select>
+        <p class="form-hint" id="hc-fee-hint"></p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="hc-address">Address <span class="req">*</span></label>
+        <input class="form-input" id="hc-address" type="text" placeholder="Your residential address">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="hc-landmark">Nearest Landmark</label>
+        <input class="form-input" id="hc-landmark" type="text" placeholder="e.g. Idijie Junction">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="hc-phone">Phone for Collection <span class="req">*</span></label>
+        <input class="form-input" id="hc-phone" type="tel" placeholder="08012345678">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="hc-directions">Additional Directions</label>
+        <textarea class="form-input" id="hc-directions" rows="2" placeholder="Any helpful directions for our team"></textarea>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Appointment Date <span class="req">*</span></label>
+      <input class="form-input" type="date" id="appt-date" min="">
+    </div>
+
+    <div class="form-group" id="slot-section" style="display:none;">
+      <label class="form-label">Available Times</label>
+      <div class="slot-grid" id="slot-grid"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-app btn-app--secondary" id="back-2">← Back</button>
+      <button class="btn-app btn-app--primary" id="next-2" disabled>Continue →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Patient Details -->
+  <div class="step-panel" id="panel-3">
+    <h2 style="font-size:20px; margin-bottom:4px;">Your Details</h2>
+    <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">We need your information to process the booking.</p>
+
+    <div id="logged-in-info" style="display:none; padding:14px; background:var(--ok-pale); border-radius:8px; margin-bottom:20px; font-size:14px; color:#15803d;"></div>
+
+    <div id="guest-fields">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="pt-name">Full Name <span class="req">*</span></label>
+          <input class="form-input" id="pt-name" type="text" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pt-phone">Phone Number <span class="req">*</span></label>
+          <input class="form-input" id="pt-phone" type="tel" required placeholder="08012345678">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pt-email">Email Address <span class="req">*</span></label>
+        <input class="form-input" id="pt-email" type="email" required placeholder="your@email.com">
+        <p class="form-hint">Used to create your account and send booking updates.</p>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="pt-pw">Create Password <span class="req">*</span></label>
+          <input class="form-input" id="pt-pw" type="password" minlength="8" placeholder="Minimum 8 characters">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pt-pw2">Confirm Password <span class="req">*</span></label>
+          <input class="form-input" id="pt-pw2" type="password">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="pt-notes">Additional Notes</label>
+      <textarea class="form-input" id="pt-notes" rows="3" placeholder="Any information you'd like us to know"></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-app btn-app--secondary" id="back-3">← Back</button>
+      <button class="btn-app btn-app--primary" id="next-3">Review Booking →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Review -->
+  <div class="step-panel" id="panel-4">
+    <h2 style="font-size:20px; margin-bottom:4px;">Review Your Booking</h2>
+    <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">Please confirm everything is correct before submitting.</p>
+
+    <div id="review-content"></div>
+
+    <div id="submit-error" style="display:none; padding:10px 14px; border-radius:8px; background:var(--err-pale); color:#b91c1c; font-size:14px; margin-bottom:16px;"></div>
+
+    <div class="btn-row">
+      <button class="btn-app btn-app--secondary" id="back-4">← Back</button>
+      <button class="btn-app btn-app--primary" id="submit-booking">Submit Booking</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Confirmation & Payment -->
+  <div class="step-panel" id="panel-5">
+    <div style="text-align:center; padding:24px 0;">
+      <div style="width:64px; height:64px; border-radius:50%; background:var(--ok-pale); display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1f9d55" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <h2 style="font-size:24px; margin-bottom:8px;">Booking Submitted!</h2>
+      <p style="color:var(--mute); margin-bottom:4px;">Your booking reference:</p>
+      <p id="confirm-ref" style="font: 600 28px/1 var(--f-m); letter-spacing:.04em; margin-bottom:16px;"></p>
+      <p id="confirm-pn" style="font-size:14px; color:var(--mute); margin-bottom:24px;"></p>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card__head"><span class="card__title">Payment Instructions</span></div>
+      <div class="card__body">
+        <p id="payment-instructions" style="font-size:14px; line-height:1.7; white-space:pre-line;"></p>
+        <p style="margin-top:16px; font-weight:500;">Amount to pay: <span id="confirm-amount"></span></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__head"><span class="card__title">Upload Payment Receipt</span></div>
+      <div class="card__body">
+        <p style="font-size:14px; color:var(--mute); margin-bottom:12px;">After making payment, upload your receipt here for verification.</p>
+        <input type="file" id="receipt-file" accept="image/*,.pdf" style="margin-bottom:12px;">
+        <button class="btn-app btn-app--primary" id="upload-receipt" disabled>Upload Receipt</button>
+        <p id="receipt-status" style="font-size:14px; margin-top:8px;"></p>
+      </div>
+    </div>
+
+    <div class="btn-row" style="justify-content:center; margin-top:24px;">
+      <a href="/app/dashboard.html" class="btn-app btn-app--primary">Go to Dashboard</a>
+      <a href="/" class="btn-app btn-app--secondary">Back to Website</a>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase, getUser, getProfile } from '../assets/js/lib/supabase.js';
+import { signUpPatient } from '../assets/js/lib/auth.js';
+import { getTests, getCategories, getPackages, getServiceAreas, getAppointmentConfig, getBlockedDates, getBookingsForDate, createBooking, uploadReceipt, getSetting, createNotification, notifyAllStaff } from '../assets/js/lib/api.js';
+import { formatNaira, generatePatientNumber, generateBookingRef, debounce, escapeHtml, showToast } from '../assets/js/lib/utils.js';
+
+let tests = [], categories = [], serviceAreas = [], selectedTests = new Map();
+let currentStep = 1, selectedSlot = null, selectedMethod = 'walk_in';
+let currentUser = null, currentPatient = null, currentBooking = null;
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+function goToStep(n) {
+  currentStep = n;
+  $$('.step-panel').forEach((p, i) => p.classList.toggle('is-active', i === n - 1));
+  $$('.step').forEach((s, i) => { s.classList.toggle('is-done', i < n - 1); s.classList.toggle('is-active', i === n - 1); });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Init ──
+(async function init() {
+  const user = await getUser();
+  if (user) {
+    currentUser = user;
+    const profile = await getProfile();
+    const { data: patient } = await supabase.from('patients').select('*').eq('user_id', user.id).single();
+    if (patient) {
+      currentPatient = patient;
+      $('#logged-in-info').style.display = 'block';
+      $('#logged-in-info').textContent = `Logged in as ${patient.full_name} (${patient.patient_number})`;
+      $('#guest-fields').style.display = 'none';
+    }
+  }
+
+  [tests, categories, serviceAreas] = await Promise.all([getTests(), getCategories(), getServiceAreas()]);
+  renderCategories();
+  renderTests();
+  renderServiceAreas();
+  setupDatePicker();
+})();
+
+// ── Test Selection ──
+function renderCategories() {
+  const el = $('#cat-chips');
+  el.innerHTML = `<button class="cat-chip is-active" data-cat="all">All</button>` +
+    categories.map((c) => `<button class="cat-chip" data-cat="${c.id}">${escapeHtml(c.name)}</button>`).join('');
+  $$('.cat-chip').forEach((btn) => btn.addEventListener('click', () => {
+    $$('.cat-chip').forEach((b) => b.classList.toggle('is-active', b === btn));
+    renderTests(btn.dataset.cat);
+  }));
+}
+
+function renderTests(catFilter = 'all') {
+  const q = $('#test-search').value.trim().toLowerCase();
+  const filtered = tests.filter((t) => {
+    if (catFilter !== 'all' && t.category_id !== catFilter) return false;
+    if (q && !t.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const el = $('#test-list');
+  $('#test-empty').style.display = filtered.length ? 'none' : 'block';
+
+  el.innerHTML = filtered.map((t) => `
+    <div class="test-pick ${selectedTests.has(t.id) ? 'is-selected' : ''}" data-id="${t.id}">
+      <div class="test-pick__check">${selectedTests.has(t.id) ? '✓' : ''}</div>
+      <div class="test-pick__info">
+        <div class="test-pick__name">${escapeHtml(t.name)}</div>
+        <div class="test-pick__cat">${escapeHtml(t.test_categories?.name || '')}</div>
+      </div>
+      <div class="test-pick__price">${formatNaira(t.price)}</div>
+    </div>
+  `).join('');
+
+  $$('.test-pick[data-id]').forEach((el) => el.addEventListener('click', () => toggleTest(el.dataset.id)));
+}
+
+function toggleTest(id) {
+  if (selectedTests.has(id)) {
+    selectedTests.delete(id);
+  } else {
+    const test = tests.find((t) => t.id === id);
+    if (test) selectedTests.set(id, test);
+  }
+  renderTests($$('.cat-chip.is-active')[0]?.dataset.cat || 'all');
+  updateCart();
+}
+
+function updateCart() {
+  const summary = $('#cart-summary');
+  const items = $('#cart-items');
+  const total = $('#cart-total-amount');
+  const nextBtn = $('#next-1');
+
+  if (!selectedTests.size) {
+    summary.style.display = 'none';
+    nextBtn.disabled = true;
+    return;
+  }
+
+  summary.style.display = 'block';
+  nextBtn.disabled = false;
+
+  let sum = 0;
+  items.innerHTML = '';
+  selectedTests.forEach((t) => {
+    sum += Number(t.price);
+    items.innerHTML += `<div class="cart-item"><span>${escapeHtml(t.name)}</span><span>${formatNaira(t.price)}</span></div>`;
+  });
+  total.textContent = formatNaira(sum);
+}
+
+$('#test-search').addEventListener('input', debounce(() => renderTests($$('.cat-chip.is-active')[0]?.dataset.cat || 'all'), 200));
+
+// ── Collection Method ──
+$$('input[name="method"]').forEach((r) => r.addEventListener('change', () => {
+  selectedMethod = r.value;
+  $('#method-walkin').classList.toggle('is-selected', selectedMethod === 'walk_in');
+  $('#method-home').classList.toggle('is-selected', selectedMethod === 'home_collection');
+  $('#home-fields').style.display = selectedMethod === 'home_collection' ? 'block' : 'none';
+
+  const homeOnly = selectedMethod === 'home_collection';
+  if (homeOnly) {
+    const nonHome = [];
+    selectedTests.forEach((t, id) => { if (!t.home_collection_ok) nonHome.push(t.name); });
+    if (nonHome.length) {
+      showToast(`These tests require a laboratory visit: ${nonHome.join(', ')}`, 'warn');
+    }
+  }
+}));
+$('#method-walkin').classList.add('is-selected');
+
+function renderServiceAreas() {
+  const sel = $('#hc-area');
+  serviceAreas.forEach((a) => {
+    const opt = document.createElement('option');
+    opt.value = a.id;
+    opt.textContent = `${a.name}${a.extra_fee > 0 ? ` (+${formatNaira(a.extra_fee)})` : ''}`;
+    opt.dataset.fee = a.extra_fee;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change', () => {
+    const area = serviceAreas.find((a) => a.id === sel.value);
+    if (area) {
+      $('#hc-fee-hint').textContent = area.extra_fee > 0 ? `Additional collection fee: ${formatNaira(area.extra_fee)}` : 'No additional fee.';
+    }
+  });
+}
+
+// ── Date & Slots ──
+function setupDatePicker() {
+  const input = $('#appt-date');
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  input.min = tomorrow.toISOString().split('T')[0];
+
+  const maxDate = new Date();
+  maxDate.setDate(maxDate.getDate() + 30);
+  input.max = maxDate.toISOString().split('T')[0];
+
+  input.addEventListener('change', loadSlots);
+}
+
+async function loadSlots() {
+  const date = $('#appt-date').value;
+  if (!date) return;
+
+  const dayOfWeek = new Date(date + 'T12:00:00').getDay();
+  const [config, blocked, existing] = await Promise.all([
+    getAppointmentConfig(),
+    getBlockedDates(),
+    getBookingsForDate(date),
+  ]);
+
+  if (blocked.some((b) => b.date === date)) {
+    $('#slot-section').style.display = 'block';
+    $('#slot-grid').innerHTML = '<p style="color:var(--err); font-size:14px;">This date is unavailable. Please select another date.</p>';
+    $('#next-2').disabled = true;
+    return;
+  }
+
+  const dayConfig = config.find((c) => c.day_of_week === dayOfWeek);
+  if (!dayConfig) {
+    $('#slot-section').style.display = 'block';
+    $('#slot-grid').innerHTML = '<p style="color:var(--mute); font-size:14px;">The laboratory is closed on this day.</p>';
+    $('#next-2').disabled = true;
+    return;
+  }
+
+  const slots = [];
+  const [sh, sm] = dayConfig.start_time.split(':').map(Number);
+  const [eh, em] = dayConfig.end_time.split(':').map(Number);
+  let mins = sh * 60 + sm;
+  const endMins = eh * 60 + em;
+
+  while (mins < endMins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    const count = existing.filter((b) => b.appointment_time && b.appointment_time.startsWith(time)).length;
+    slots.push({ time, full: count >= dayConfig.max_per_slot });
+    mins += dayConfig.slot_minutes;
+  }
+
+  const grid = $('#slot-grid');
+  grid.innerHTML = slots.map((s) => {
+    const hr = parseInt(s.time);
+    const ampm = hr >= 12 ? 'PM' : 'AM';
+    const display = ((hr % 12) || 12) + ':' + s.time.split(':')[1] + ' ' + ampm;
+    return `<button class="slot ${s.full ? 'is-full' : ''}" data-time="${s.time}" ${s.full ? 'disabled' : ''}>${display}</button>`;
+  }).join('');
+
+  $$('.slot:not(.is-full)').forEach((btn) => btn.addEventListener('click', () => {
+    $$('.slot').forEach((s) => s.classList.remove('is-selected'));
+    btn.classList.add('is-selected');
+    selectedSlot = btn.dataset.time;
+    $('#next-2').disabled = false;
+  }));
+
+  $('#slot-section').style.display = 'block';
+  selectedSlot = null;
+  $('#next-2').disabled = true;
+}
+
+// ── Navigation ──
+$('#next-1').addEventListener('click', () => goToStep(2));
+$('#back-2').addEventListener('click', () => goToStep(1));
+$('#next-2').addEventListener('click', () => goToStep(3));
+$('#back-3').addEventListener('click', () => goToStep(2));
+$('#next-3').addEventListener('click', () => { buildReview(); goToStep(4); });
+$('#back-4').addEventListener('click', () => goToStep(3));
+
+// ── Review ──
+function buildReview() {
+  let totalAmount = 0;
+  selectedTests.forEach((t) => totalAmount += Number(t.price));
+
+  let homeExtra = 0;
+  if (selectedMethod === 'home_collection') {
+    const areaId = $('#hc-area').value;
+    const area = serviceAreas.find((a) => a.id === areaId);
+    if (area) homeExtra = Number(area.extra_fee);
+  }
+
+  const content = $('#review-content');
+  const date = $('#appt-date').value;
+  const dateDisplay = date ? new Date(date + 'T12:00:00').toLocaleDateString('en-NG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  const timeDisplay = selectedSlot ? (() => { const h = parseInt(selectedSlot); return ((h % 12) || 12) + ':' + selectedSlot.split(':')[1] + (h >= 12 ? ' PM' : ' AM'); })() : '';
+
+  let html = '<div class="card" style="margin-bottom:16px;"><div class="card__body">';
+  html += '<div class="review-section"><h3>Selected Tests</h3>';
+  selectedTests.forEach((t) => {
+    html += `<div class="review-row"><span>${escapeHtml(t.name)}</span><span>${formatNaira(t.price)}</span></div>`;
+  });
+  if (homeExtra > 0) {
+    html += `<div class="review-row"><span>Home collection fee</span><span>${formatNaira(homeExtra)}</span></div>`;
+  }
+  html += `<div class="review-row" style="font-weight:600; border-top:2px solid var(--line); padding-top:12px;"><span>Total</span><span>${formatNaira(totalAmount + homeExtra)}</span></div>`;
+  html += '</div>';
+
+  html += '<div class="review-section"><h3>Appointment</h3>';
+  html += `<div class="review-row"><span>Date</span><span>${dateDisplay}</span></div>`;
+  html += `<div class="review-row"><span>Time</span><span>${timeDisplay}</span></div>`;
+  html += `<div class="review-row"><span>Collection</span><span>${selectedMethod === 'home_collection' ? 'Home Collection' : 'Laboratory Visit'}</span></div>`;
+  html += '</div>';
+
+  if (currentPatient) {
+    html += '<div class="review-section"><h3>Patient</h3>';
+    html += `<div class="review-row"><span>Name</span><span>${escapeHtml(currentPatient.full_name)}</span></div>`;
+    html += `<div class="review-row"><span>Patient Number</span><span>${currentPatient.patient_number}</span></div>`;
+    html += '</div>';
+  }
+
+  html += '</div></div>';
+  content.innerHTML = html;
+}
+
+// ── Submit ──
+$('#submit-booking').addEventListener('click', async () => {
+  const btn = $('#submit-booking');
+  const errEl = $('#submit-error');
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+
+  try {
+    // If not logged in, create account first
+    if (!currentPatient) {
+      const name = $('#pt-name').value.trim();
+      const phone = $('#pt-phone').value.trim();
+      const email = $('#pt-email').value.trim();
+      const pw = $('#pt-pw').value;
+      const pw2 = $('#pt-pw2').value;
+
+      if (!name || !phone || !email || !pw) throw new Error('Please fill in all required fields.');
+      if (pw.length < 8) throw new Error('Password must be at least 8 characters.');
+      if (pw !== pw2) throw new Error('Passwords do not match.');
+
+      const data = await signUpPatient({ email, password: pw, fullName: name, phone });
+
+      let patientNumber;
+      let attempts = 0;
+      while (attempts < 10) {
+        patientNumber = await generatePatientNumber(supabase);
+        const { error: pnError } = await supabase.from('patients').insert({
+          user_id: data.user.id,
+          patient_number: patientNumber,
+          full_name: name,
+          email,
+          phone,
+        });
+        if (!pnError) break;
+        if (pnError.code === '23505' && pnError.message.includes('patient_number')) { attempts++; continue; }
+        throw pnError;
+      }
+
+      currentUser = data.user;
+      const { data: pt } = await supabase.from('patients').select('*').eq('user_id', data.user.id).single();
+      currentPatient = pt;
+    }
+
+    let totalAmount = 0;
+    const items = [];
+    selectedTests.forEach((t) => {
+      totalAmount += Number(t.price);
+      items.push({ testId: t.id, name: t.name, price: t.price });
+    });
+
+    let homeExtra = 0;
+    let homeCollection = null;
+    if (selectedMethod === 'home_collection') {
+      const areaId = $('#hc-area').value;
+      const area = serviceAreas.find((a) => a.id === areaId);
+      if (area) homeExtra = Number(area.extra_fee);
+      totalAmount += homeExtra;
+      homeCollection = {
+        address: $('#hc-address').value.trim(),
+        landmark: $('#hc-landmark').value.trim(),
+        phone: $('#hc-phone').value.trim(),
+        directions: $('#hc-directions').value.trim(),
+        serviceAreaId: areaId || null,
+        extraFee: homeExtra,
+      };
+      if (!homeCollection.address || !homeCollection.phone) throw new Error('Please fill in the home collection details.');
+    }
+
+    const bookingRef = generateBookingRef();
+    currentBooking = await createBooking({
+      patientId: currentPatient.id,
+      bookingRef,
+      appointmentDate: $('#appt-date').value,
+      appointmentTime: selectedSlot,
+      collectionMethod: selectedMethod,
+      totalAmount,
+      items,
+      patientNotes: $('#pt-notes').value.trim(),
+      homeCollection,
+    });
+
+    if (currentUser) createNotification({ recipientId: currentUser.id, type: 'booking_received', title: 'Booking Received', message: 'Your booking ' + bookingRef + ' has been received. Please upload your payment receipt to proceed.', relatedId: currentBooking.id });
+    notifyAllStaff({ type: 'booking_received', title: 'New Booking', message: (currentPatient.full_name || 'A patient') + ' placed booking ' + bookingRef + ' (' + formatNaira(totalAmount) + ').', relatedId: currentBooking.id });
+
+    // Show confirmation
+    $('#confirm-ref').textContent = bookingRef;
+    $('#confirm-pn').textContent = `Patient Number: ${currentPatient.patient_number}`;
+    $('#confirm-amount').textContent = formatNaira(totalAmount);
+
+    const instructions = await getSetting('payment_instructions');
+    $('#payment-instructions').textContent = instructions || 'Please contact the laboratory for payment instructions.';
+
+    goToStep(5);
+  } catch (err) {
+    errEl.textContent = err.message || 'Could not submit booking. Please try again.';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Submit Booking';
+  }
+});
+
+// ── Receipt Upload ──
+$('#receipt-file').addEventListener('change', () => {
+  $('#upload-receipt').disabled = !$('#receipt-file').files.length;
+});
+
+$('#upload-receipt').addEventListener('click', async () => {
+  const file = $('#receipt-file').files[0];
+  if (!file || !currentBooking) return;
+
+  const btn = $('#upload-receipt');
+  const status = $('#receipt-status');
+  btn.disabled = true;
+  btn.textContent = 'Uploading...';
+
+  try {
+    await uploadReceipt(currentBooking.id, file);
+    status.style.color = '#15803d';
+    status.textContent = 'Receipt uploaded successfully. Our team will verify your payment shortly.';
+    btn.textContent = 'Uploaded';
+  } catch (err) {
+    status.style.color = 'var(--err)';
+    status.textContent = err.message || 'Upload failed. Please try again.';
+    btn.disabled = false;
+    btn.textContent = 'Upload Receipt';
+  }
+});
+</script>
+</body>
+</html>

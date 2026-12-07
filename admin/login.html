@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Login | Suncare Medical Diagnostics</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-card__logo">
+      <img src="../assets/img/Logo.png" alt="Suncare Medical Diagnostics" height="32">
+      <span>Suncare Medical Diagnostics</span>
+    </div>
+
+    <h1 class="auth-card__title">Staff Login</h1>
+    <p class="auth-card__sub">Sign in to the administration dashboard.</p>
+
+    <div id="login-error" style="display:none; padding:10px 14px; border-radius:8px; background:var(--err-pale); color:#b91c1c; font-size:14px; margin-bottom:16px;"></div>
+
+    <form id="login-form" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input class="form-input" id="email" type="email" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-input" id="password" type="password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-app btn-app--primary" style="width:100%; height:46px;" id="submit-btn">Sign In</button>
+    </form>
+
+    <p class="auth-card__foot" style="margin-top:16px;">
+      <a href="/app/login.html">Patient login</a> · <a href="/">Back to website</a>
+    </p>
+  </div>
+</div>
+
+<script type="module">
+import { supabase, getUser, getProfile } from '../assets/js/lib/supabase.js';
+import { signIn } from '../assets/js/lib/auth.js';
+
+(async () => {
+  const user = await getUser();
+  if (user) {
+    const profile = await getProfile();
+    if (profile && ['admin', 'receptionist', 'lab_personnel', 'accountant'].includes(profile.role)) {
+      location.href = '/admin/';
+    }
+  }
+})();
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById('login-error');
+  const btn = document.getElementById('submit-btn');
+  errorEl.style.display = 'none';
+
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  if (!email || !password) { errorEl.textContent = 'Please fill in all fields.'; errorEl.style.display = 'block'; return; }
+
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
+
+  try {
+    await signIn({ email, password });
+    const profile = await getProfile();
+    if (!profile || !['admin', 'receptionist', 'lab_personnel', 'accountant'].includes(profile.role)) {
+      throw new Error('This account does not have staff access.');
+    }
+    location.href = '/admin/';
+  } catch (err) {
+    errorEl.textContent = err.message || 'Invalid credentials.';
+    errorEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  }
+});
+</script>
+</body>
+</html>

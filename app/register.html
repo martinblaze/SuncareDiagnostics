@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create Account | Suncare Medical Diagnostics</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-card__logo">
+      <img src="../assets/img/Logo.png" alt="Suncare Medical Diagnostics" height="32">
+      <span>Suncare Medical Diagnostics</span>
+    </div>
+
+    <h1 class="auth-card__title">Create Your Account</h1>
+    <p class="auth-card__sub">Register to book tests online, track results and communicate with our team.</p>
+
+    <div id="reg-error" style="display:none; padding:10px 14px; border-radius:8px; background:var(--err-pale); color:#b91c1c; font-size:14px; margin-bottom:16px;"></div>
+    <div id="reg-success" style="display:none; padding:16px; border-radius:8px; background:var(--ok-pale); color:#15803d; font-size:14px;"></div>
+
+    <form id="reg-form" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="reg-fname">Full Name <span class="req">*</span></label>
+          <input class="form-input" id="reg-fname" type="text" required autocomplete="name" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-phone">Phone Number <span class="req">*</span></label>
+          <input class="form-input" id="reg-phone" type="tel" required autocomplete="tel" placeholder="08012345678">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-email">Email Address <span class="req">*</span></label>
+        <input class="form-input" id="reg-email" type="email" required autocomplete="email" placeholder="you@example.com">
+        <p class="form-hint">Used for login and password recovery.</p>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="reg-pw">Password <span class="req">*</span></label>
+          <input class="form-input" id="reg-pw" type="password" required autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-pw2">Confirm Password <span class="req">*</span></label>
+          <input class="form-input" id="reg-pw2" type="password" required autocomplete="new-password">
+        </div>
+      </div>
+      <button type="submit" class="btn-app btn-app--primary" style="width:100%; height:46px; font-size:15px;" id="reg-submit">
+        Create Account
+      </button>
+    </form>
+
+    <p class="auth-card__foot">
+      Already have an account? <a href="login.html">Sign in</a>
+    </p>
+    <p class="auth-card__foot" style="margin-top:8px;">
+      <a href="../">Back to website</a>
+    </p>
+  </div>
+</div>
+
+<script type="module">
+import { supabase, getUser } from '../assets/js/lib/supabase.js';
+import { signUpPatient } from '../assets/js/lib/auth.js';
+import { notifyAllStaff } from '../assets/js/lib/api.js';
+import { generatePatientNumber } from '../assets/js/lib/utils.js';
+
+(async () => {
+  try {
+    const user = await getUser();
+    if (user) location.href = 'dashboard.html';
+  } catch (e) {
+    console.warn('Session check skipped:', e.message);
+  }
+})();
+
+const form = document.getElementById('reg-form');
+const errorEl = document.getElementById('reg-error');
+const successEl = document.getElementById('reg-success');
+const submitBtn = document.getElementById('reg-submit');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errorEl.style.display = 'none';
+
+  const fullName = document.getElementById('reg-fname').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pw = document.getElementById('reg-pw').value;
+  const pw2 = document.getElementById('reg-pw2').value;
+
+  if (!fullName || !phone || !email || !pw) {
+    errorEl.textContent = 'Please fill in all required fields.';
+    errorEl.style.display = 'block';
+    return;
+  }
+  if (pw.length < 8) {
+    errorEl.textContent = 'Password must be at least 8 characters.';
+    errorEl.style.display = 'block';
+    return;
+  }
+  if (pw !== pw2) {
+    errorEl.textContent = 'Passwords do not match.';
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Creating account...';
+
+  try {
+    // Quick connectivity check
+    const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import('../assets/js/lib/config.js');
+    const testRes = await fetch(SUPABASE_URL + '/auth/v1/settings', {
+      headers: { 'apikey': SUPABASE_ANON_KEY },
+    });
+    if (!testRes.ok) {
+      const txt = await testRes.text();
+      throw new Error('Supabase connection error (' + testRes.status + '): ' + txt.slice(0, 200));
+    }
+
+    const data = await signUpPatient({ email, password: pw, fullName, phone });
+    const userId = data.user.id;
+
+    // Ensure profile exists (trigger may have failed silently)
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (!existingProfile) {
+      const { error: profErr } = await supabase
+        .from('profiles')
+        .insert({ id: userId, role: 'patient', full_name: fullName, email, phone });
+      if (profErr && profErr.code !== '23505') {
+        throw new Error('Could not create profile: ' + profErr.message);
+      }
+    }
+
+    // Create patient record with unique number
+    let patientNumber;
+    let attempts = 0;
+    while (attempts < 10) {
+      patientNumber = await generatePatientNumber(supabase);
+      const { error: pnError } = await supabase
+        .from('patients')
+        .insert({
+          user_id: userId,
+          patient_number: patientNumber,
+          full_name: fullName,
+          email,
+          phone,
+        });
+      if (!pnError) break;
+      if (pnError.code === '23505' && pnError.message.includes('patient_number')) {
+        attempts++;
+        continue;
+      }
+      throw pnError;
+    }
+
+    notifyAllStaff({ type: 'general', title: 'New Patient Registered', message: fullName + ' (' + patientNumber + ') just registered.', relatedId: userId });
+
+    form.style.display = 'none';
+    successEl.style.display = 'block';
+    successEl.innerHTML = `
+      <strong>Account created successfully!</strong><br><br>
+      Your patient number is: <strong style="font-size:18px; letter-spacing:.02em;">${patientNumber}</strong><br><br>
+      Please save this number. You can use it or your email address to log in.<br><br>
+      ${data.session ? '<a href="dashboard.html" class="btn-app btn-app--primary" style="margin-top:8px;">Go to Dashboard</a>' : 'Please check your email to verify your account, then <a href="login.html">sign in</a>.'}
+    `;
+  } catch (err) {
+    errorEl.textContent = err.message || 'Registration failed. Please try again.';
+    errorEl.style.display = 'block';
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Create Account';
+  }
+});
+</script>
+</body>
+</html>

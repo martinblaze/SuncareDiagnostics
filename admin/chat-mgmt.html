@@ -377,8 +377,31 @@ async function sendLiveReply(chatId, input) {
       message: text,
     });
     await loadLiveMsgs(chatId);
+    notifyLiveVisitor(chatId, text);
   } catch (err) {
     showToast('Send failed: ' + err.message, 'error');
+  }
+}
+
+async function notifyLiveVisitor(chatId, messageText) {
+  try {
+    const { data: chat } = await supabase
+      .from('live_chats')
+      .select('visitor_token, visitor_name')
+      .eq('id', chatId)
+      .single();
+    if (!chat?.visitor_token) return;
+    await supabase.functions.invoke('push-notify', {
+      body: {
+        visitorTokens: [chat.visitor_token],
+        title: 'Suncare Team replied',
+        body: messageText.length > 100 ? messageText.slice(0, 97) + '...' : messageText,
+        url: '/',
+        tag: 'live-chat-reply'
+      }
+    });
+  } catch (e) {
+    console.warn('[Push] notify visitor error:', e);
   }
 }
 

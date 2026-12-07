@@ -269,10 +269,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { recipientIds, title, body, url, tag } = await req.json();
+    const { recipientIds, visitorTokens, title, body, url, tag } = await req.json();
 
-    if (!recipientIds?.length || !title) {
-      return new Response(JSON.stringify({ error: "recipientIds and title required" }), {
+    if ((!recipientIds?.length && !visitorTokens?.length) || !title) {
+      return new Response(JSON.stringify({ error: "recipientIds or visitorTokens, and title required" }), {
         status: 400,
         headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       });
@@ -280,11 +280,24 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Get push subscriptions for all recipients
-    const { data: subs } = await supabase
-      .from("push_subscriptions")
-      .select("id, endpoint, keys_json, user_id")
-      .in("user_id", recipientIds);
+    // Get push subscriptions for user-based recipients
+    let subs: any[] = [];
+    if (recipientIds?.length) {
+      const { data } = await supabase
+        .from("push_subscriptions")
+        .select("id, endpoint, keys_json, user_id")
+        .in("user_id", recipientIds);
+      if (data) subs = subs.concat(data);
+    }
+
+    // Get push subscriptions for anonymous visitor tokens
+    if (visitorTokens?.length) {
+      const { data } = await supabase
+        .from("push_subscriptions")
+        .select("id, endpoint, keys_json, visitor_token")
+        .in("visitor_token", visitorTokens);
+      if (data) subs = subs.concat(data);
+    }
 
     if (!subs?.length) {
       return new Response(JSON.stringify({ sent: 0, reason: "no subscriptions" }), {

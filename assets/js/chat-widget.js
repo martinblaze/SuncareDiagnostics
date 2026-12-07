@@ -497,9 +497,56 @@ How can I help you?</div>
     liveInp.style.display = 'flex';
   }
 
+  var VAPID_PUB = 'BHAExLzrtm5YIVUvy_QV-Z-LrXIip8qwXkZhDC4mQlH1H5oSmy_ZuK31ekAlhvaaGXhXumljIhhDS_VOVTD8iuw';
+
+  function getVisitorToken() {
+    var t = localStorage.getItem('smd-visitor-token');
+    if (!t) {
+      t = 'v_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('smd-visitor-token', t);
+    }
+    return t;
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(base64);
+    var arr = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return arr;
+  }
+
+  async function saveVisitorPushSub(sub) {
+    if (!SUPABASE_URL || !SUPABASE_KEY) return;
+    var subJson = sub.toJSON();
+    var token = getVisitorToken();
+    try {
+      await fetch(SUPABASE_URL + '/rest/v1/push_subscriptions', {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify({
+          visitor_token: token,
+          endpoint: subJson.endpoint,
+          keys_json: subJson.keys
+        })
+      });
+    } catch (e) {
+      console.warn('[CW Push] save error:', e);
+    }
+  }
+
   function promptPushForLiveChat() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-    if (Notification.permission !== 'default') return;
+    if (Notification.permission === 'denied') return;
+    if (Notification.permission === 'granted') {
+      subscribePushSilently();
+      return;
+    }
     var dismissed = localStorage.getItem('cw_push_dismissed_at');
     if (dismissed && Date.now() - Number(dismissed) < 300000) return;
 
@@ -516,15 +563,45 @@ How can I help you?</div>
         try {
           var perm = await Notification.requestPermission();
           if (perm === 'granted') {
+            await subscribePushSilently();
             addLiveMsg('Notifications enabled! You\'ll be alerted when we reply.', 'system');
           }
-        } catch (e) {}
+        } catch (e) {
+          console.warn('[CW Push] enable error:', e);
+        }
       });
       wrap.querySelector('#cw-push-no').addEventListener('click', function () {
         wrap.remove();
         localStorage.setItem('cw_push_dismissed_at', String(Date.now()));
       });
     }, 2000);
+  }
+
+  async function subscribePushSilently() {
+    try {
+      var swPath = (function () {
+        var scripts = document.querySelectorAll('script[src*="chat-widget"]');
+        var src = scripts.length ? scripts[scripts.length - 1].src : '';
+        if (src) return src.replace(/assets\/js\/chat-widget\.js.*$/, 'sw.js');
+        var p = location.pathname;
+        var base = p.indexOf('/app/') > -1 ? p.substring(0, p.indexOf('/app/')) + '/'
+                 : p.indexOf('/admin/') > -1 ? p.substring(0, p.indexOf('/admin/')) + '/'
+                 : p.substring(0, p.lastIndexOf('/') + 1);
+        return base + 'sw.js';
+      })();
+      var reg = await navigator.serviceWorker.register(swPath);
+      await navigator.serviceWorker.ready;
+      var sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUB)
+        });
+      }
+      await saveVisitorPushSub(sub);
+    } catch (e) {
+      console.warn('[CW Push] subscribe error:', e);
+    }
   }
 
   // Restore previous live chat session on load
@@ -583,7 +660,8 @@ How can I help you?</div>
           visitor_name: liveUser.name,
           visitor_phone: liveUser.phone || null,
           topic: liveUser.topic,
-          status: 'waiting'
+          status: 'waiting',
+          visitor_token: getVisitorToken()
         })
       });
 

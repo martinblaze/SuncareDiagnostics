@@ -1,5 +1,8 @@
 /* Service Worker — Suncare Medical Diagnostics push notifications */
 
+// Derive base path from SW scope (works on GitHub Pages subdirectory)
+const BASE = self.registration.scope;
+
 self.addEventListener('push', (event) => {
   let data = { title: 'Suncare Medical Diagnostics', body: 'You have a new notification.' };
   try {
@@ -11,23 +14,21 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'Suncare Medical Diagnostics', {
       body: data.body || '',
-      icon: '/assets/favicon-32.png',
-      badge: '/assets/favicon-32.png',
+      icon: BASE + 'assets/favicon-32.png',
+      badge: BASE + 'assets/favicon-32.png',
       tag: data.tag || 'smd-notification',
-      data: { url: data.url || '/app/dashboard.html' },
+      data: { url: data.url || BASE },
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || '/app/dashboard.html';
+  const url = event.notification.data?.url || BASE;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
-        if (client.url.includes('/app/') && 'focus' in client) {
-          return client.focus();
-        }
+        if ('focus' in client) return client.focus();
       }
       return clients.openWindow(url);
     })

@@ -136,7 +136,7 @@
 
 /* Mobile */
 @media(max-width:500px){
-  .cw{bottom:16px;right:16px}
+  .cw{bottom:80px;right:16px}
   .cw__fab{width:50px;height:50px}
   .cw__fab svg{width:22px;height:22px}
   .cw__menu{min-width:230px;bottom:60px}

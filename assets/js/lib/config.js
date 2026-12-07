@@ -25,4 +25,4 @@ export const VAPID_PUBLIC_KEY = 'BHAExLzrtm5YIVUvy_QV-Z-LrXIip8qwXkZhDC4mQlH1H5o
 //   localStorage.setItem('GEMINI_API_KEY', 'your-key-here');
 // In production, use AI_MODE = 'edge' (Supabase Edge Function).
 export const GEMINI_API_KEY = (typeof localStorage !== 'undefined' && localStorage.getItem('GEMINI_API_KEY')) || '';
-export const AI_MODE = 'direct'; // 'direct' = call Gemini from browser (dev only), 'edge' = call Supabase Edge Function (production)
+export const AI_MODE = 'edge'; // 'direct' = call Gemini from browser (dev only), 'edge' = call Supabase Edge Function (production)

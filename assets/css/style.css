@@ -829,3 +829,8 @@ html.has-cur .cur { display: block; }
 .nav.is-night .logo__img, .foot .logo__img { filter: invert(1); }
 .foot__brand .logo__img { height: 54px; width: 154px; }
 @media (max-width: 700px) { .logo__img { height: 34px; width: 97px; } }
+
+/* Prevent iOS input zoom */
+@supports (-webkit-overflow-scrolling: touch) {
+  input, textarea, select { font-size: 16px !important; }
+}

@@ -115,7 +115,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .form-group { margin-bottom: 20px; }
 .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; }
 .form-label .req { color: var(--err); }
-.form-input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 15px; transition: border-color .2s, box-shadow .2s; }
+.form-input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-size: 16px; transition: border-color .2s, box-shadow .2s; }
 .form-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-pale); outline: none; }
 .form-input--err { border-color: var(--err); }
 .form-input--err:focus { box-shadow: 0 0 0 3px var(--err-pale); }
@@ -223,7 +223,7 @@ select.form-input { appearance: none; background-image: url("data:image/svg+xml,
 .chat__bubble--them { align-self: flex-start; background: var(--soft); border-bottom-left-radius: 4px; }
 .chat__bubble__time { font-size: 11px; opacity: .6; margin-top: 4px; }
 .chat__input { display: flex; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--paper); }
-.chat__input input { flex: 1; height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; }
+.chat__input input { flex: 1; height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
 .chat__input input:focus { border-color: var(--blue); outline: none; }
 
 /* ── Tabs ──────────────────────────────────────────── */
@@ -250,4 +250,9 @@ select.form-input { appearance: none; background-image: url("data:image/svg+xml,
   .stat__val { font-size: 22px; }
   .topbar { padding: 0 16px; }
   .auth-card { padding: 24px; }
+}
+
+/* Prevent iOS input zoom */
+@supports (-webkit-overflow-scrolling: touch) {
+  input, textarea, select { font-size: 16px !important; }
 }

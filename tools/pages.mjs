@@ -1,5 +1,6 @@
 // Page markup for the static build. Plain template strings, no dependencies.
 import { SITE, CATS, TESTS, PACKAGES, QUALITY, PARTNER_TYPES, FAQ_HOME, FAQ_BLOOD } from './data.mjs';
+import { PRIVACY, TERMS, LEGAL_UPDATED } from './legal.mjs';
 
 export const expand = (h) => h;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -54,7 +55,7 @@ export const head = (p) => `<meta charset="utf-8">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.description)}">
 <meta name="keywords" content="${esc(p.keywords || '')}">
-<meta name="author" content="Suncare Medical Diagnostics">
+<meta name="author" content="Suncare Medical Diagnostics">${SITE.gscVerification ? `\n<meta name="google-site-verification" content="${esc(SITE.gscVerification)}">` : ''}
 <meta name="robots" content="${p.robots || 'index, follow, max-image-preview:large, max-snippet:-1'}">
 <meta name="theme-color" content="#4db4f5">
 <link rel="canonical" href="${SITE.url}${p.path}">
@@ -115,6 +116,10 @@ const DEPT_LINK = (c) => (c.id === 'bloodbank' ? 'blood-bank.html' : `tests.html
 const NAV_SIMPLE = [['tests.html', 'Test menu', 'tests'], ['packages.html', 'Packages', 'packages'], ['blood-bank.html', 'Blood bank', 'blood-bank']];
 const COMPANY = [['about.html', 'About us', 'about', 'users'], ['partners.html', 'Partners', 'partners', 'heart'], ['gallery.html', 'Gallery', 'gallery', 'scan'], ['faq.html', 'FAQs', 'faq', 'msg'], ['contact.html', 'Contact', 'contact', 'pin']];
 const phoneLinks = () => SITE.phones.map((x) => `<a href="tel:${x[1]}">${x[0]}</a>`).join('');
+// Patient login (nav): person icon before the label, no arrow.
+const LOGIN_BTN = `<a class="btn btn--line btn--md nav__login" href="app/login.html" data-magnetic><span class="btn__fill" aria-hidden="true"></span><span class="btn__in"><svg class="btn__ico btn__ico--l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span class="btn__txt"><span>Patient login</span><span aria-hidden="true">Patient login</span></span></span></a>`;
+// Every page books through the online portal. WhatsApp stays available in the phone bar, menu and footer.
+const bookBtn = (size, ico) => btn('Book online', { href: 'app/book.html', size, ico });
 
 /* ------------------------------------------------------------ chrome */
 export const TOP = (p) => `<a class="skip" href="#main">Skip to content</a>
@@ -143,17 +148,20 @@ export const TOP = (p) => `<a class="skip" href="#main">Skip to content</a>
     </nav>
     <div class="nav__r">
       ${btn('Call us', { href: `tel:${SITE.phones[0][1]}`, v: 'line', size: 'md', ico: false })}
-      ${btn('Book a test', { wa: 'Hello Suncare Medical Diagnostics, I would like to book a test.', size: 'md', ico: false })}
+      ${LOGIN_BTN}
+      ${bookBtn('md', false)}
       <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
     </div>
   </div>
 </header>
-<div class="menu" id="menu" aria-label="Site menu">
+<div class="menu" id="menu" aria-label="Site menu" data-lenis-prevent>
   <nav class="menu__list" aria-label="Mobile">
     ${[['index.html', 'Home'], ['tests.html', 'Test menu'], ['packages.html', 'Packages'], ['services.html', 'Services'], ['blood-bank.html', 'Blood bank'], ['partners.html', 'Partners'], ['about.html', 'About'], ['gallery.html', 'Gallery'], ['faq.html', 'FAQs'], ['contact.html', 'Contact']].map(([h, l]) => `<a href="${h}">${l}${ic('arrow')}</a>`).join('\n    ')}
   </nav>
   <div class="menu__foot">
-    ${btn('Book on WhatsApp', { wa: 'Hello Suncare Medical Diagnostics, I would like to book a test.', size: 'lg' })}
+    <div class="menu__acct"><p>Patient portal</p><div>${btn('Log in', { href: 'app/login.html', v: 'line', size: 'md', ico: false })}${btn('Create account', { href: 'app/register.html', v: 'sky', size: 'md', ico: false })}</div></div>
+    ${bookBtn('lg')}
+    ${btn('Book on WhatsApp', { wa: 'Hello Suncare Medical Diagnostics, I would like to book a test.', v: 'line', size: 'lg' })}
     ${btn('Call ' + SITE.phones[0][0], { href: `tel:${SITE.phones[0][1]}`, v: 'line', size: 'lg', ico: false })}
     <p>${SITE.street}, ${SITE.city}. Lab ${SITE.hours.days.replace('Monday to Saturday', 'Mon to Sat')}, ${SITE.hours.open} to ${SITE.hours.close}. Calls answered 24/7.</p>
   </div>
@@ -178,9 +186,9 @@ export const FOOTER = `<footer class="foot" data-night>
     <ol>
       <li>${SITE.name} is registered with the Corporate Affairs Commission (CAC) and the Medical Laboratory Science Council of Nigeria (MLSCN), and takes part in the National External Quality Assurance (NEQA) programme.</li>
       <li>Laboratory and ultrasound results support, and do not replace, the judgement of a qualified clinician. Please discuss your results with your doctor.</li>
-      <li>Health package prices, turnaround times and sample requirements are confirmed by the laboratory when you book. Illustrative screens on this website use sample values, not patient data.</li>
+      <li>Prices, turnaround times and sample requirements are confirmed by the laboratory when you book. Illustrative screens on this website use sample values, not patient data.</li>
     </ol>
-    <p>&copy; ${new Date().getFullYear()} ${SITE.name}. ${esc(SITE.slogan)}</p>
+    <p>&copy; ${new Date().getFullYear()} ${SITE.name}. ${esc(SITE.slogan)} <span class="foot__legal"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a></span></p>
   </div>
   <div class="foot__word" aria-hidden="true">Suncare</div>
   <div class="stamps" aria-hidden="true"><div class="stamps__t">${[0, 1].map(() => STAMP_IMGS.map((n) => `<div class="stamp"><img src="assets/img/${n}.webp" alt="" loading="lazy" width="${DIM[n][0]}" height="${DIM[n][1]}"></div>`).join('')).join('')}</div></div>
@@ -482,7 +490,7 @@ const testsPage = () => {
       no++;
       return `
       <article class="t" id="${t.id}" data-cat="${t.cat}" data-s="${esc((t.name + ' ' + t.aka + ' ' + catName[t.cat] + ' ' + t.desc).toLowerCase())}">
-        <h3><button class="t__q" type="button" id="${t.id}-b" aria-expanded="false" aria-controls="${t.id}-p"><span class="t__n">${pad(no)}</span><span class="t__name">${esc(t.name)}</span><span class="t__cat">${esc(catName[t.cat])}</span><span class="acc__i" aria-hidden="true"></span></button></h3>
+        <h3><button class="t__q" type="button" id="${t.id}-b" aria-expanded="false" aria-controls="${t.id}-p"><span class="t__n">${pad(no)}</span><span class="t__name">${esc(t.name)}</span><span class="t__cat">${esc(catName[t.cat])}</span><span class="t__price" data-price-test="${t.id}" hidden></span><span class="acc__i" aria-hidden="true"></span></button></h3>
         <div class="t__a" id="${t.id}-p" role="region" aria-labelledby="${t.id}-b"><div><div class="t__body">
           <p>${esc(t.desc)}</p>
           <dl class="t__meta"><div><dt>Sample</dt><dd>${esc(t.sample)}</dd></div><div><dt>Preparation</dt><dd>${esc(t.prep)}</dd></div><div><dt>Department</dt><dd>${esc(catName[t.cat])}</dd></div></dl>
@@ -511,7 +519,7 @@ const packagesPage = () => `${phero('Packages', 'Nine health packages.<br><span 
   <section class="shell pk-list" data-pk-list>
     ${PACKAGES.map((k, i) => `
     <article class="pkx" id="${k.id}" data-aud="${AUD[k.id]}" data-r>
-      <div class="pkx__head"><div><span class="mono">${pad(i + 1)} &middot; ${esc(k.tag)}</span><h2 class="h2">${esc(k.name)}</h2></div><span class="pkx__off">8% off</span></div>
+      <div class="pkx__head"><div><span class="mono">${pad(i + 1)} &middot; ${esc(k.tag)}</span><h2 class="h2">${esc(k.name)}</h2></div><span class="pkx__tags"><span class="pkx__price" data-price-pkg="${k.id}" hidden></span><span class="pkx__off">8% off</span></span></div>
       <div class="pkx__body">
         <div><span class="mono">Includes (${k.tests.length})</span><ul class="tags">${k.tests.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
         <div><span class="mono">Suitable for</span><ul class="plain">${k.for.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
@@ -602,6 +610,15 @@ const faqPage = () => `${phero('FAQs', 'Questions,<br><span class="mute">answere
 
 const notFound = () => `<header class="phero phero--full"><div class="shell phero__grid"><div><p class="mono">Error 404</p><h1 class="h1" data-r style="margin-top:20px">Lost the<br><span class="mute">sample?</span></h1><p class="lead" style="margin:24px 0">This page could not be found.</p>${btn('Back home', { href: 'index.html', size: 'lg' })}</div></div></header>`;
 
+const legalPage = (title, mute, sub, sections) => () => `${phero(title, `${title}<br><span class="mute">${mute}</span>`, sub)}
+  <section class="legal"><div class="shell legal__in">
+    <nav class="legal__toc" aria-label="On this page"><p class="mono">On this page</p><ol>${sections.map(([h], i) => `<li><a href="#s${i + 1}">${esc(h)}</a></li>`).join('')}</ol></nav>
+    <div class="legal__body">
+      <p class="mono legal__date">Last updated ${LEGAL_UPDATED}</p>
+      ${sections.map(([h, ps], i) => `<section id="s${i + 1}"><h2><span class="mono">${pad(i + 1)}</span>${esc(h)}</h2>${ps.map((x) => `<p>${x}</p>`).join('')}</section>`).join('\n      ')}
+    </div>
+  </div></section>`;
+
 /* --------------------------------------------------------------------- list */
 
 const base = (o) => ({ sitemap: 0.7, ...o });
@@ -667,5 +684,15 @@ export const pages = [
     keywords: 'Suncare Medical Diagnostics contact, laboratory Old Agbor Road Uromi, medical laboratory near me Uromi, Idijie Junction Uromi',
     ld: () => crumbLd([['Home', '/'], ['Contact', '/contact.html']]) + '\n' + ld({ '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Suncare Medical Diagnostics', url: `${SITE.url}/contact.html`, about: { '@id': `${SITE.url}/#lab` } }),
     body: contactPage }),
+  base({ key: 'privacy', out: 'privacy.html', path: '/privacy.html', sitemap: 0.3,
+    title: 'Privacy Policy | Suncare Medical Diagnostics, Uromi',
+    description: 'How Suncare Medical Diagnostics collects, uses and protects your personal and health information, and your rights under the Nigeria Data Protection Act 2023.',
+    ld: () => crumbLd([['Home', '/'], ['Privacy policy', '/privacy.html']]),
+    body: legalPage('Privacy', 'policy.', 'What we collect, why, who sees it, and your rights under the Nigeria Data Protection Act 2023.', PRIVACY) }),
+  base({ key: 'terms', out: 'terms.html', path: '/terms.html', sitemap: 0.3,
+    title: 'Terms of Use | Suncare Medical Diagnostics, Uromi',
+    description: 'The terms for using the Suncare Medical Diagnostics website and patient portal: accounts, bookings, prices, payments and results.',
+    ld: () => crumbLd([['Home', '/'], ['Terms of use', '/terms.html']]),
+    body: legalPage('Terms', 'of use.', 'The rules for using this website and the patient portal: accounts, bookings, prices, payments and results.', TERMS) }),
   { key: '404', out: '404.html', path: '/404.html', robots: 'noindex, follow', title: 'Page not found | Suncare Medical Diagnostics', description: 'This page could not be found. Return to Suncare Medical Diagnostics, Uromi.', body: notFound },
 ];

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.suncaremedicaldiagnostics.com/sitemap.xml
+Sitemap: https://martinblaze.github.io/SuncareDiagnostics/sitemap.xml

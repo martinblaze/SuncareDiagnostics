@@ -242,8 +242,8 @@ function showPushPrompt(reg) {
       </svg>
     </div>
     <div class="push-prompt__body">
-      <div class="push-prompt__title">Enable Push Notifications</div>
-      <div class="push-prompt__msg">Get instant updates on your bookings, test results and payments — even when you're not on the site.</div>
+      <div class="push-prompt__title">Turn on notifications</div>
+      <div class="push-prompt__msg">Get instant updates on your bookings, test results and payments, even when you're not on the site.</div>
     </div>
     <div class="push-prompt__actions">
       <button class="btn-app btn-app--primary btn-app--sm" id="push-prompt-enable">Enable</button>

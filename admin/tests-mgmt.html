@@ -3,30 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Test Management | Suncare Admin</title>
+<title>Tests &amp; Prices | Suncare Admin</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="../assets/css/app.css">
+  <script src="../assets/js/lib/table-labels.js" defer></script>
+<style>
+  .price-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; padding: 14px 18px; border-radius: 14px; margin-bottom: 16px; background: var(--paper); border: 1px solid var(--line); }
+  .price-note b { font-weight: 500; }
+  .price-note .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--mute); }
+  .price-note.is-on .dot { background: var(--ok); }
+  .muted { color: var(--mute); font-size: 13px; }
+  #search { height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; width: min(280px, 100%); }
+</style>
 </head>
 <body>
 <div class="app">
   <div class="sidebar-overlay" id="overlay"></div>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar__head"><img src="../assets/img/Logo.png" alt="" class="sidebar__logo"><div><div class="sidebar__title">Suncare Admin</div></div></div>
-    <nav class="sidebar__nav">
-      <a class="sidebar__link" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Overview</a>
-      <a class="sidebar__link" href="bookings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Bookings</a>
-      <a class="sidebar__link" href="payments.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg> Payments</a>
-      <a class="sidebar__link is-active" href="tests-mgmt.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H2v7l6.29 6.29c.94.94 2.48.94 3.42 0l4.58-4.58c.94-.94.94-2.48 0-3.42Z"/><circle cx="6" cy="9" r="1"/></svg> Tests &amp; Prices</a>
-      <a class="sidebar__link" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/></svg> Settings</a>
+    <nav class="sidebar__nav" id="admin-nav">
+      <div class="sidebar__group">
+        <a class="sidebar__link" href="index.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Operations</div>
+        <a class="sidebar__link" href="bookings.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Bookings
+        </a>
+        <a class="sidebar__link" href="payments.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>
+          Payments <span class="badge-count" id="nav-payments" style="display:none;"></span>
+        </a>
+        <a class="sidebar__link" href="appointments.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Appointments
+        </a>
+        <a class="sidebar__link" href="home-collection.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+          Home Collection
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Clinical</div>
+        <a class="sidebar__link" href="patients.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Patients
+        </a>
+        <a class="sidebar__link" href="results-mgmt.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+          Results
+        </a>
+        <a class="sidebar__link" href="chat-mgmt.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+          Messages <span class="badge-count" id="nav-messages" style="display:none;"></span>
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Configuration</div>
+        <a class="sidebar__link is-active" href="tests-mgmt.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H2v7l6.29 6.29c.94.94 2.48.94 3.42 0l4.58-4.58c.94-.94.94-2.48 0-3.42Z"/><circle cx="6" cy="9" r="1"/></svg>
+          Tests &amp; Prices
+        </a>
+        <a class="sidebar__link" href="staff.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+          Staff
+        </a>
+        <a class="sidebar__link" href="settings.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          Settings
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Insights</div>
+        <a class="sidebar__link" href="analytics.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg>
+          Analytics
+        </a>
+        <a class="sidebar__link" href="reports.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          Reports
+        </a>
+      </div>
     </nav>
-    <div class="sidebar__foot"><button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign Out</button></div>
+    <div class="sidebar__foot"><button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign out</button></div>
   </aside>
 
   <div class="main">
     <header class="topbar">
       <div class="topbar__left">
-        <button class="topbar__burger" id="burger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <button class="topbar__burger" id="burger" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
         <h1 class="topbar__title">Tests &amp; Prices</h1>
       </div>
       <div class="topbar__right">
@@ -34,25 +104,30 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
         </button>
-        <button class="btn-app btn-app--primary btn-app--sm" id="add-test-btn">Add Test</button>
+        <button class="btn-app btn-app--primary btn-app--sm" id="add-btn">Add test</button>
       </div>
     </header>
 
     <div class="page page--wide" id="page-content">
-      <p style="font-size:13px; color:var(--warn); margin-bottom:16px; padding:10px 14px; background:var(--warn-pale); border-radius:8px;">
-        Initial prices are Nigerian market reference values. Please review and update all prices before going live.
-      </p>
+      <div class="price-note" id="price-note">
+        <span><span class="dot"></span><b id="price-note-state">Checking…</b> <span class="muted" id="price-note-sub"></span></span>
+        <a class="btn-app btn-app--secondary btn-app--sm" href="settings.html#website">Website settings</a>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab is-active" role="tab" data-tab="tests" aria-selected="true">Tests</button>
+        <button class="tab" role="tab" data-tab="packages" aria-selected="false">Packages</button>
+      </div>
 
       <div class="card">
         <div class="card__head">
-          <input type="text" id="search" placeholder="Search tests..." style="height:36px; padding:0 12px; border:1px solid var(--line); border-radius:8px; font-size:14px; width:280px;">
+          <input type="text" id="search" placeholder="Search…" aria-label="Search">
+          <span class="muted" id="count"></span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Test Name</th><th>Category</th><th>Price (₦)</th><th>Turnaround</th><th>Home</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody id="tests-body">
-              <tr><td colspan="7"><div class="loader"><span></span><span></span><span></span></div></td></tr>
-            </tbody>
+            <thead id="thead"></thead>
+            <tbody id="tbody"><tr><td colspan="7"><div class="loader"><span></span><span></span><span></span></div></td></tr></tbody>
           </table>
         </div>
       </div>
@@ -60,27 +135,27 @@
   </div>
 </div>
 
-<!-- Edit modal -->
-<div id="edit-modal" style="display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.5); padding:40px 20px; overflow-y:auto;">
-  <div style="max-width:560px; margin:0 auto; background:var(--paper); border-radius:16px; padding:24px;">
+<!-- Test modal -->
+<div id="test-modal" class="modal" style="display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.5); padding:40px 20px; overflow-y:auto;">
+  <div style="max-width:560px; margin:0 auto; background:var(--paper); border-radius:24px; padding:28px;">
     <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
-      <h3 style="font-size:16px;" id="modal-title">Edit Test</h3>
-      <button id="close-modal" style="font-size:20px; color:var(--mute);">&times;</button>
+      <h3 style="font-size:18px; font-weight:500;" id="tm-title">Edit test</h3>
+      <button class="close-modal" style="font-size:22px; color:var(--mute);" aria-label="Close">&times;</button>
     </div>
     <form id="test-form" novalidate>
       <input type="hidden" id="tf-id">
       <div class="form-group">
-        <label class="form-label" for="tf-name">Test Name <span class="req">*</span></label>
+        <label class="form-label" for="tf-name">Test name <span class="req">*</span></label>
         <input class="form-input" id="tf-name" required>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label" for="tf-cat">Category <span class="req">*</span></label>
+          <label class="form-label" for="tf-cat">Department <span class="req">*</span></label>
           <select class="form-input" id="tf-cat" required></select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="tf-price">Price (₦) <span class="req">*</span></label>
-          <input class="form-input" id="tf-price" type="number" min="0" step="100" required>
+          <label class="form-label" for="tf-price">Price (₦)</label>
+          <input class="form-input" id="tf-price" type="number" min="0" step="50" placeholder="Leave blank: price on request">
         </div>
       </div>
       <div class="form-group">
@@ -88,24 +163,59 @@
         <textarea class="form-input" id="tf-desc" rows="2"></textarea>
       </div>
       <div class="form-group">
-        <label class="form-label" for="tf-prep">Preparation Instructions</label>
+        <label class="form-label" for="tf-prep">Preparation instructions</label>
         <textarea class="form-input" id="tf-prep" rows="2"></textarea>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label" for="tf-turn">Turnaround Time</label>
-          <input class="form-input" id="tf-turn" placeholder="e.g. 2-4 hours">
+          <label class="form-label" for="tf-turn">Turnaround time</label>
+          <input class="form-input" id="tf-turn" placeholder="e.g. 2 to 4 hours">
         </div>
-        <div class="form-group" style="display:flex; align-items:end; padding-bottom:20px;">
+        <div class="form-group" style="display:flex; align-items:end; padding-bottom:12px;">
           <label class="form-check"><input type="checkbox" id="tf-home"> Home collection available</label>
         </div>
       </div>
-      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
-        <label class="form-check"><input type="checkbox" id="tf-active" checked> Active (visible to patients)</label>
+      <label class="form-check"><input type="checkbox" id="tf-active" checked> Active (bookable online and listed with a price)</label>
+      <p class="form-hint" id="tf-slug"></p>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:20px;">
+        <button type="button" class="btn-app btn-app--secondary close-modal">Cancel</button>
+        <button type="submit" class="btn-app btn-app--primary" id="tf-save">Save test</button>
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-        <button type="button" class="btn-app btn-app--secondary" id="cancel-modal">Cancel</button>
-        <button type="submit" class="btn-app btn-app--primary" id="save-btn">Save Test</button>
+    </form>
+  </div>
+</div>
+
+<!-- Package modal -->
+<div id="pkg-modal" class="modal" style="display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.5); padding:40px 20px; overflow-y:auto;">
+  <div style="max-width:560px; margin:0 auto; background:var(--paper); border-radius:24px; padding:28px;">
+    <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+      <h3 style="font-size:18px; font-weight:500;">Edit package</h3>
+      <button class="close-modal" style="font-size:22px; color:var(--mute);" aria-label="Close">&times;</button>
+    </div>
+    <form id="pkg-form" novalidate>
+      <input type="hidden" id="pf-id">
+      <div class="form-group">
+        <label class="form-label" for="pf-name">Package name <span class="req">*</span></label>
+        <input class="form-input" id="pf-name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pf-price">Bundle price (₦)</label>
+        <input class="form-input" id="pf-price" type="number" min="0" step="50" placeholder="Leave blank: price on request">
+        <p class="form-hint">The website advertises 8% off every bundle. Enter the discounted price patients pay.</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pf-desc">What it includes</label>
+        <textarea class="form-input" id="pf-desc" rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pf-aud">Who it is for</label>
+        <input class="form-input" id="pf-aud">
+      </div>
+      <label class="form-check"><input type="checkbox" id="pf-active" checked> Active (price shown on the website)</label>
+      <p class="form-hint">The package's wording and test list on the website come from the site files. Ask your developer to change them.</p>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:20px;">
+        <button type="button" class="btn-app btn-app--secondary close-modal">Cancel</button>
+        <button type="submit" class="btn-app btn-app--primary" id="pf-save">Save package</button>
       </div>
     </form>
   </div>
@@ -115,7 +225,7 @@
 import { supabase } from '../assets/js/lib/supabase.js';
 import { requireStaff, signOut } from '../assets/js/lib/auth.js';
 import { initNotifications } from '../assets/js/lib/notifications.js';
-import { getTests, getCategories, createTest, updateTest } from '../assets/js/lib/api.js';
+import { getCategories, createTest, updateTest } from '../assets/js/lib/api.js';
 import { formatNaira, slugify, escapeHtml, showToast, debounce } from '../assets/js/lib/utils.js';
 
 const $ = (s) => document.querySelector(s);
@@ -123,111 +233,151 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 $('#burger').addEventListener('click', () => { $('#sidebar').classList.toggle('is-open'); $('#overlay').classList.toggle('is-open'); });
 $('#overlay').addEventListener('click', () => { $('#sidebar').classList.remove('is-open'); $('#overlay').classList.remove('is-open'); });
 $('#logout-btn').addEventListener('click', signOut);
-$('#close-modal').addEventListener('click', closeModal);
-$('#cancel-modal').addEventListener('click', closeModal);
+$$('.close-modal').forEach((b) => b.addEventListener('click', closeModals));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
 
-let categories = [];
+let tab = location.hash === '#packages' ? 'packages' : 'tests';
+let tests = [], packages = [], categories = [];
 
-function closeModal() { $('#edit-modal').style.display = 'none'; }
+const price = (p) => (p == null ? '<span class="badge badge--warn">Price on request</span>' : formatNaira(p));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const numOrNull = (v) => (v === '' || v == null ? null : Math.max(0, parseFloat(v)));
+function closeModals() { $$('.modal').forEach((m) => { m.style.display = 'none'; }); }
 
-async function loadTests() {
-  const auth = await requireStaff(['admin']);
-  if (!auth) return;
-  initNotifications(auth.user.id);
-
-  const q = $('#search').value.trim().toLowerCase();
-
-  const [tests, cats] = await Promise.all([
-    supabase.from('tests').select('*, test_categories(name)').order('name').then((r) => r.data || []),
-    getCategories(),
-  ]);
-  categories = cats;
-
-  const filtered = q ? tests.filter((t) => t.name.toLowerCase().includes(q)) : tests;
-  const body = $('#tests-body');
-
-  body.innerHTML = filtered.map((t) => `
-    <tr>
-      <td><strong>${escapeHtml(t.name)}</strong></td>
-      <td style="font-size:13px;">${escapeHtml(t.test_categories?.name || '')}</td>
-      <td>${formatNaira(t.price)}</td>
-      <td style="font-size:13px;">${escapeHtml(t.turnaround || '—')}</td>
-      <td>${t.home_collection_ok ? '<span class="badge badge--ok">Yes</span>' : '<span class="badge badge--mute">No</span>'}</td>
-      <td>${t.is_active ? '<span class="badge badge--ok">Active</span>' : '<span class="badge badge--mute">Inactive</span>'}</td>
-      <td><button class="btn-app btn-app--ghost btn-app--sm edit-btn" data-id="${t.id}">Edit</button></td>
-    </tr>
-  `).join('');
-
-  body.querySelectorAll('.edit-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const test = tests.find((t) => t.id === btn.dataset.id);
-      if (test) openEditModal(test);
-    });
-  });
+async function loadPriceSwitch() {
+  const { data } = await supabase.from('settings').select('value').eq('key', 'show_public_prices').maybeSingle();
+  const on = data?.value === true;
+  $('#price-note').classList.toggle('is-on', on);
+  $('#price-note-state').textContent = on ? 'Prices are showing on the public website.' : 'Prices are hidden on the public website.';
+  $('#price-note-sub').textContent = on ? 'Changes here appear on the Test menu and Packages pages straight away.' : 'Check the prices below, then turn them on in Website settings.';
 }
 
-function openEditModal(test) {
-  const catSelect = $('#tf-cat');
-  catSelect.innerHTML = categories.map((c) => `<option value="${c.id}" ${c.id === test?.category_id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+async function load() {
+  const [t, p, c] = await Promise.all([
+    supabase.from('tests').select('*, test_categories(name)').order('name').then((r) => r.data || []),
+    supabase.from('packages').select('*').order('name').then((r) => r.data || []),
+    getCategories(),
+  ]);
+  tests = t; packages = p; categories = c;
+  render();
+}
 
+function render() {
+  $$('.tab').forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
+  $('#add-btn').style.display = tab === 'tests' ? '' : 'none';
+  const q = $('#search').value.trim().toLowerCase();
+  if (tab === 'tests') {
+    const rows = q ? tests.filter((t) => t.name.toLowerCase().includes(q)) : tests;
+    $('#count').textContent = `${plural(rows.length, 'test')} · ${tests.filter((t) => t.is_active && t.price == null).length} active without a price`;
+    $('#thead').innerHTML = '<tr><th>Test</th><th>Department</th><th>Price</th><th>Turnaround</th><th>Home</th><th>Status</th><th></th></tr>';
+    $('#tbody').innerHTML = rows.map((t) => `
+      <tr>
+        <td><strong style="font-weight:500">${escapeHtml(t.name)}</strong></td>
+        <td style="font-size:13px;">${escapeHtml(t.test_categories?.name || '')}</td>
+        <td>${price(t.price)}</td>
+        <td style="font-size:13px;">${escapeHtml(t.turnaround || '—')}</td>
+        <td>${t.home_collection_ok ? '<span class="badge badge--ok">Yes</span>' : '<span class="badge badge--mute">No</span>'}</td>
+        <td>${t.is_active ? '<span class="badge badge--ok">Active</span>' : '<span class="badge badge--mute">Hidden</span>'}</td>
+        <td><button class="btn-app btn-app--ghost btn-app--sm" data-edit="${t.id}">Edit</button></td>
+      </tr>`).join('') || '<tr><td colspan="7" class="muted">No tests match.</td></tr>';
+  } else {
+    const rows = q ? packages.filter((k) => k.name.toLowerCase().includes(q)) : packages;
+    $('#count').textContent = `${plural(rows.length, 'package')} · ${packages.filter((k) => k.is_active && k.price == null).length} active without a price`;
+    $('#thead').innerHTML = '<tr><th>Package</th><th>Who it is for</th><th>Bundle price</th><th>Status</th><th></th></tr>';
+    $('#tbody').innerHTML = rows.map((k) => `
+      <tr>
+        <td><strong style="font-weight:500">${escapeHtml(k.name)}</strong></td>
+        <td style="font-size:13px; max-width:360px;">${escapeHtml(k.audience || '—')}</td>
+        <td>${price(k.price)}</td>
+        <td>${k.is_active ? '<span class="badge badge--ok">Active</span>' : '<span class="badge badge--mute">Hidden</span>'}</td>
+        <td><button class="btn-app btn-app--ghost btn-app--sm" data-edit="${k.id}">Edit</button></td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">No packages match.</td></tr>';
+  }
+  $$('[data-edit]').forEach((b) => b.addEventListener('click', () => (tab === 'tests' ? openTest(tests.find((t) => t.id === b.dataset.edit)) : openPkg(packages.find((k) => k.id === b.dataset.edit)))));
+}
+
+function openTest(test) {
+  $('#tf-cat').innerHTML = categories.map((c) => `<option value="${c.id}" ${c.id === test?.category_id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+  $('#test-form').reset();
+  $('#tm-title').textContent = test ? 'Edit test' : 'Add a test';
+  $('#tf-id').value = test?.id || '';
   if (test) {
-    $('#modal-title').textContent = 'Edit Test';
-    $('#tf-id').value = test.id;
     $('#tf-name').value = test.name;
-    $('#tf-price').value = test.price;
+    $('#tf-price').value = test.price ?? '';
     $('#tf-desc').value = test.description || '';
     $('#tf-prep').value = test.preparation || '';
     $('#tf-turn').value = test.turnaround || '';
     $('#tf-home').checked = test.home_collection_ok;
     $('#tf-active').checked = test.is_active;
-  } else {
-    $('#modal-title').textContent = 'Add New Test';
-    $('#tf-id').value = '';
-    $('#test-form').reset();
   }
-  $('#edit-modal').style.display = 'block';
+  $('#tf-slug').textContent = test ? `Website link id: ${test.slug}. It stays the same when you rename the test.` : '';
+  $('#test-modal').style.display = 'block';
+  $('#tf-name').focus();
 }
 
-$('#add-test-btn').addEventListener('click', () => openEditModal(null));
+function openPkg(k) {
+  $('#pf-id').value = k.id;
+  $('#pf-name').value = k.name;
+  $('#pf-price').value = k.price ?? '';
+  $('#pf-desc').value = k.description || '';
+  $('#pf-aud').value = k.audience || '';
+  $('#pf-active').checked = k.is_active;
+  $('#pkg-modal').style.display = 'block';
+  $('#pf-price').focus();
+}
 
 $('#test-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const btn = $('#save-btn');
-  btn.disabled = true;
-  btn.textContent = 'Saving...';
-
+  const name = $('#tf-name').value.trim();
+  if (!name) { showToast('Give the test a name.', 'error'); return; }
+  const btn = $('#tf-save'); btn.disabled = true; btn.textContent = 'Saving…';
   const data = {
-    name: $('#tf-name').value.trim(),
-    slug: slugify($('#tf-name').value.trim()),
+    name,
     category_id: $('#tf-cat').value,
-    price: parseFloat($('#tf-price').value),
+    price: numOrNull($('#tf-price').value),
     description: $('#tf-desc').value.trim() || null,
     preparation: $('#tf-prep').value.trim() || null,
     turnaround: $('#tf-turn').value.trim() || null,
     home_collection_ok: $('#tf-home').checked,
     is_active: $('#tf-active').checked,
   };
-
   try {
     const id = $('#tf-id').value;
-    if (id) {
-      await updateTest(id, data);
-      showToast('Test updated.', 'success');
-    } else {
-      await createTest(data);
-      showToast('Test created.', 'success');
-    }
-    closeModal();
-    loadTests();
-  } catch (err) {
-    showToast(err.message || 'Save failed.', 'error');
-  }
-  btn.disabled = false;
-  btn.textContent = 'Save Test';
+    if (id) { await updateTest(id, data); showToast('Test saved.', 'success'); }
+    else { await createTest({ ...data, slug: slugify(name) }); showToast('Test added.', 'success'); }
+    closeModals(); load();
+  } catch (err) { showToast(err.message || 'Save failed.', 'error'); }
+  btn.disabled = false; btn.textContent = 'Save test';
 });
 
-$('#search').addEventListener('input', debounce(loadTests, 300));
-loadTests();
+$('#pkg-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('#pf-name').value.trim();
+  if (!name) { showToast('Give the package a name.', 'error'); return; }
+  const btn = $('#pf-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  const { error } = await supabase.from('packages').update({
+    name,
+    price: numOrNull($('#pf-price').value),
+    description: $('#pf-desc').value.trim() || null,
+    audience: $('#pf-aud').value.trim() || null,
+    is_active: $('#pf-active').checked,
+    updated_at: new Date().toISOString(),
+  }).eq('id', $('#pf-id').value);
+  if (error) showToast(error.message || 'Save failed.', 'error');
+  else { showToast('Package saved.', 'success'); closeModals(); load(); }
+  btn.disabled = false; btn.textContent = 'Save package';
+});
+
+$$('.tab').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; history.replaceState(null, '', tab === 'packages' ? '#packages' : location.pathname); $('#search').value = ''; render(); }));
+$('#add-btn').addEventListener('click', () => openTest(null));
+$('#search').addEventListener('input', debounce(render, 150));
+
+(async () => {
+  const auth = await requireStaff(['admin']);
+  if (!auth) return;
+  initNotifications(auth.user.id);
+  await Promise.all([load(), loadPriceSwitch()]);
+})();
 </script>
 </body>
 </html>

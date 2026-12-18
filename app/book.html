@@ -7,6 +7,7 @@
 <meta name="description" content="Book laboratory tests online at Suncare Medical Diagnostics, Uromi. Choose your tests, select a date and pay conveniently.">
 <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="../assets/css/app.css">
+<script src="../assets/js/lib/password-toggle.js" defer></script>
 <style>
   body { background: var(--paper); }
   .book-header { background: linear-gradient(135deg, var(--sky-pale), var(--paper)); padding: 32px 24px; border-bottom: 1px solid var(--line); }
@@ -57,12 +58,12 @@
 <body>
 
 <div class="book-nav">
-  <a href="/">← Back to website</a>
+  <a href="../index.html">← Back to website</a>
 </div>
 
 <div class="book-header">
   <div class="book-header__inner">
-    <h1>Book a Laboratory Test</h1>
+    <h1>Book a laboratory test</h1>
     <p>Select your tests, pick a date and time, and complete your booking online.</p>
   </div>
 </div>
@@ -78,7 +79,7 @@
 
   <!-- Step 1: Select Tests -->
   <div class="step-panel is-active" id="panel-1">
-    <h2 style="font-size:20px; margin-bottom:4px;">Select Tests</h2>
+    <h2 style="font-size:20px; margin-bottom:4px;">Select tests</h2>
     <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">Choose one or more tests or packages.</p>
 
     <div class="cat-chips" id="cat-chips"></div>
@@ -92,7 +93,7 @@
     <div id="test-empty" style="display:none; text-align:center; padding:32px; color:var(--mute);">No tests match your search.</div>
 
     <div class="cart-summary" id="cart-summary" style="display:none;">
-      <h3 style="font-size:14px; margin-bottom:12px;">Selected Tests</h3>
+      <h3 style="font-size:14px; margin-bottom:12px;">Selected tests</h3>
       <div id="cart-items"></div>
       <div class="cart-total">
         <span>Total</span>
@@ -101,7 +102,7 @@
     </div>
 
     <div class="btn-row">
-      <button class="btn-app btn-app--primary" id="next-1" disabled>Continue to Appointment →</button>
+      <button class="btn-app btn-app--primary" id="next-1" disabled>Continue to appointment →</button>
     </div>
   </div>
 
@@ -111,7 +112,7 @@
     <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">Choose how you'd like to provide your sample.</p>
 
     <div class="form-group">
-      <label class="form-label">Collection Method <span class="req">*</span></label>
+      <label class="form-label">Collection method <span class="req">*</span></label>
       <div style="display:flex; gap:10px;">
         <label class="test-pick" style="flex:1; cursor:pointer;" id="method-walkin">
           <input type="radio" name="method" value="walk_in" checked style="display:none;">
@@ -132,7 +133,7 @@
 
     <div id="home-fields" style="display:none;">
       <div class="form-group">
-        <label class="form-label" for="hc-area">Service Area <span class="req">*</span></label>
+        <label class="form-label" for="hc-area">Service area <span class="req">*</span></label>
         <select class="form-input" id="hc-area"><option value="">Select area</option></select>
         <p class="form-hint" id="hc-fee-hint"></p>
       </div>
@@ -141,26 +142,26 @@
         <input class="form-input" id="hc-address" type="text" placeholder="Your residential address">
       </div>
       <div class="form-group">
-        <label class="form-label" for="hc-landmark">Nearest Landmark</label>
+        <label class="form-label" for="hc-landmark">Nearest landmark</label>
         <input class="form-input" id="hc-landmark" type="text" placeholder="e.g. Idijie Junction">
       </div>
       <div class="form-group">
-        <label class="form-label" for="hc-phone">Phone for Collection <span class="req">*</span></label>
+        <label class="form-label" for="hc-phone">Phone for collection <span class="req">*</span></label>
         <input class="form-input" id="hc-phone" type="tel" placeholder="08012345678">
       </div>
       <div class="form-group">
-        <label class="form-label" for="hc-directions">Additional Directions</label>
+        <label class="form-label" for="hc-directions">Additional directions</label>
         <textarea class="form-input" id="hc-directions" rows="2" placeholder="Any helpful directions for our team"></textarea>
       </div>
     </div>
 
     <div class="form-group">
-      <label class="form-label">Appointment Date <span class="req">*</span></label>
+      <label class="form-label">Appointment date <span class="req">*</span></label>
       <input class="form-input" type="date" id="appt-date" min="">
     </div>
 
     <div class="form-group" id="slot-section" style="display:none;">
-      <label class="form-label">Available Times</label>
+      <label class="form-label">Available times</label>
       <div class="slot-grid" id="slot-grid"></div>
     </div>
 
@@ -172,7 +173,7 @@
 
   <!-- Step 3: Patient Details -->
   <div class="step-panel" id="panel-3">
-    <h2 style="font-size:20px; margin-bottom:4px;">Your Details</h2>
+    <h2 style="font-size:20px; margin-bottom:4px;">Your details</h2>
     <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">We need your information to process the booking.</p>
 
     <div id="logged-in-info" style="display:none; padding:14px; background:var(--ok-pale); border-radius:8px; margin-bottom:20px; font-size:14px; color:#15803d;"></div>
@@ -180,45 +181,49 @@
     <div id="guest-fields">
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label" for="pt-name">Full Name <span class="req">*</span></label>
+          <label class="form-label" for="pt-name">Full name <span class="req">*</span></label>
           <input class="form-input" id="pt-name" type="text" required>
         </div>
         <div class="form-group">
-          <label class="form-label" for="pt-phone">Phone Number <span class="req">*</span></label>
+          <label class="form-label" for="pt-phone">Phone number <span class="req">*</span></label>
           <input class="form-input" id="pt-phone" type="tel" required placeholder="08012345678">
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label" for="pt-email">Email Address <span class="req">*</span></label>
+        <label class="form-label" for="pt-email">Email address <span class="req">*</span></label>
         <input class="form-input" id="pt-email" type="email" required placeholder="your@email.com">
         <p class="form-hint">Used to create your account and send booking updates.</p>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label" for="pt-pw">Create Password <span class="req">*</span></label>
+          <label class="form-label" for="pt-pw">Create password <span class="req">*</span></label>
           <input class="form-input" id="pt-pw" type="password" minlength="8" placeholder="Minimum 8 characters">
         </div>
         <div class="form-group">
-          <label class="form-label" for="pt-pw2">Confirm Password <span class="req">*</span></label>
+          <label class="form-label" for="pt-pw2">Confirm password <span class="req">*</span></label>
           <input class="form-input" id="pt-pw2" type="password">
         </div>
       </div>
+      <label class="form-check consent" for="pt-consent">
+        <input type="checkbox" id="pt-consent">
+        <span>I agree to the <a href="../terms.html" target="_blank" rel="noopener">Terms of Use</a> and consent to Suncare processing my personal and health information as described in the <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+      </label>
     </div>
 
     <div class="form-group">
-      <label class="form-label" for="pt-notes">Additional Notes</label>
+      <label class="form-label" for="pt-notes">Additional notes</label>
       <textarea class="form-input" id="pt-notes" rows="3" placeholder="Any information you'd like us to know"></textarea>
     </div>
 
     <div class="btn-row">
       <button class="btn-app btn-app--secondary" id="back-3">← Back</button>
-      <button class="btn-app btn-app--primary" id="next-3">Review Booking →</button>
+      <button class="btn-app btn-app--primary" id="next-3">Review booking →</button>
     </div>
   </div>
 
   <!-- Step 4: Review -->
   <div class="step-panel" id="panel-4">
-    <h2 style="font-size:20px; margin-bottom:4px;">Review Your Booking</h2>
+    <h2 style="font-size:20px; margin-bottom:4px;">Review your booking</h2>
     <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">Please confirm everything is correct before submitting.</p>
 
     <div id="review-content"></div>
@@ -227,7 +232,7 @@
 
     <div class="btn-row">
       <button class="btn-app btn-app--secondary" id="back-4">← Back</button>
-      <button class="btn-app btn-app--primary" id="submit-booking">Submit Booking</button>
+      <button class="btn-app btn-app--primary" id="submit-booking">Submit booking</button>
     </div>
   </div>
 
@@ -256,14 +261,14 @@
       <div class="card__body">
         <p style="font-size:14px; color:var(--mute); margin-bottom:12px;">After making payment, upload your receipt here for verification.</p>
         <input type="file" id="receipt-file" accept="image/*,.pdf" style="margin-bottom:12px;">
-        <button class="btn-app btn-app--primary" id="upload-receipt" disabled>Upload Receipt</button>
+        <button class="btn-app btn-app--primary" id="upload-receipt" disabled>Upload receipt</button>
         <p id="receipt-status" style="font-size:14px; margin-top:8px;"></p>
       </div>
     </div>
 
     <div class="btn-row" style="justify-content:center; margin-top:24px;">
-      <a href="/app/dashboard.html" class="btn-app btn-app--primary">Go to Dashboard</a>
-      <a href="/" class="btn-app btn-app--secondary">Back to Website</a>
+      <a href="dashboard.html" class="btn-app btn-app--primary">Go to your dashboard</a>
+      <a href="../index.html" class="btn-app btn-app--secondary">Back to website</a>
     </div>
   </div>
 </div>
@@ -280,6 +285,9 @@ let currentUser = null, currentPatient = null, currentBooking = null;
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+// Tests without a confirmed price (NULL) are still bookable; the lab confirms the price before payment.
+const priceText = (p) => (p == null ? 'Price on request' : formatNaira(p));
+const unpricedNote = () => ([...selectedTests.values()].some((t) => t.price == null) ? ' + items priced at the lab' : '');
 
 function goToStep(n) {
   currentStep = n;
@@ -339,7 +347,7 @@ function renderTests(catFilter = 'all') {
         <div class="test-pick__name">${escapeHtml(t.name)}</div>
         <div class="test-pick__cat">${escapeHtml(t.test_categories?.name || '')}</div>
       </div>
-      <div class="test-pick__price">${formatNaira(t.price)}</div>
+      <div class="test-pick__price">${priceText(t.price)}</div>
     </div>
   `).join('');
 
@@ -376,9 +384,9 @@ function updateCart() {
   items.innerHTML = '';
   selectedTests.forEach((t) => {
     sum += Number(t.price);
-    items.innerHTML += `<div class="cart-item"><span>${escapeHtml(t.name)}</span><span>${formatNaira(t.price)}</span></div>`;
+    items.innerHTML += `<div class="cart-item"><span>${escapeHtml(t.name)}</span><span>${priceText(t.price)}</span></div>`;
   });
-  total.textContent = formatNaira(sum);
+  total.textContent = formatNaira(sum) + unpricedNote();
 }
 
 $('#test-search').addEventListener('input', debounce(() => renderTests($$('.cat-chip.is-active')[0]?.dataset.cat || 'all'), 200));
@@ -498,7 +506,10 @@ $('#next-1').addEventListener('click', () => goToStep(2));
 $('#back-2').addEventListener('click', () => goToStep(1));
 $('#next-2').addEventListener('click', () => goToStep(3));
 $('#back-3').addEventListener('click', () => goToStep(2));
-$('#next-3').addEventListener('click', () => { buildReview(); goToStep(4); });
+$('#next-3').addEventListener('click', () => {
+  if (!currentPatient && !$('#pt-consent').checked) { showToast('Please agree to the Terms of Use and Privacy Policy to continue.', 'error'); $('#pt-consent').focus(); return; }
+  buildReview(); goToStep(4);
+});
 $('#back-4').addEventListener('click', () => goToStep(3));
 
 // ── Review ──
@@ -519,14 +530,14 @@ function buildReview() {
   const timeDisplay = selectedSlot ? (() => { const h = parseInt(selectedSlot); return ((h % 12) || 12) + ':' + selectedSlot.split(':')[1] + (h >= 12 ? ' PM' : ' AM'); })() : '';
 
   let html = '<div class="card" style="margin-bottom:16px;"><div class="card__body">';
-  html += '<div class="review-section"><h3>Selected Tests</h3>';
+  html += '<div class="review-section"><h3>Selected tests</h3>';
   selectedTests.forEach((t) => {
-    html += `<div class="review-row"><span>${escapeHtml(t.name)}</span><span>${formatNaira(t.price)}</span></div>`;
+    html += `<div class="review-row"><span>${escapeHtml(t.name)}</span><span>${priceText(t.price)}</span></div>`;
   });
   if (homeExtra > 0) {
     html += `<div class="review-row"><span>Home collection fee</span><span>${formatNaira(homeExtra)}</span></div>`;
   }
-  html += `<div class="review-row" style="font-weight:600; border-top:2px solid var(--line); padding-top:12px;"><span>Total</span><span>${formatNaira(totalAmount + homeExtra)}</span></div>`;
+  html += `<div class="review-row" style="font-weight:600; border-top:2px solid var(--line); padding-top:12px;"><span>Total</span><span>${formatNaira(totalAmount + homeExtra)}${unpricedNote()}</span></div>`;
   html += '</div>';
 
   html += '<div class="review-section"><h3>Appointment</h3>';
@@ -538,7 +549,7 @@ function buildReview() {
   if (currentPatient) {
     html += '<div class="review-section"><h3>Patient</h3>';
     html += `<div class="review-row"><span>Name</span><span>${escapeHtml(currentPatient.full_name)}</span></div>`;
-    html += `<div class="review-row"><span>Patient Number</span><span>${currentPatient.patient_number}</span></div>`;
+    html += `<div class="review-row"><span>Patient number</span><span>${currentPatient.patient_number}</span></div>`;
     html += '</div>';
   }
 
@@ -566,8 +577,10 @@ $('#submit-booking').addEventListener('click', async () => {
       if (!name || !phone || !email || !pw) throw new Error('Please fill in all required fields.');
       if (pw.length < 8) throw new Error('Password must be at least 8 characters.');
       if (pw !== pw2) throw new Error('Passwords do not match.');
+      const consent = $('#pt-consent').checked;
+      if (!consent) throw new Error('Please agree to the Terms of Use and Privacy Policy to continue.');
 
-      const data = await signUpPatient({ email, password: pw, fullName: name, phone });
+      const data = await signUpPatient({ email, password: pw, fullName: name, phone, consent });
 
       let patientNumber;
       let attempts = 0;
@@ -594,7 +607,7 @@ $('#submit-booking').addEventListener('click', async () => {
     const items = [];
     selectedTests.forEach((t) => {
       totalAmount += Number(t.price);
-      items.push({ testId: t.id, name: t.name, price: t.price });
+      items.push({ testId: t.id, name: t.name, price: t.price ?? 0 });
     });
 
     let homeExtra = 0;
@@ -629,7 +642,7 @@ $('#submit-booking').addEventListener('click', async () => {
     });
 
     if (currentUser) createNotification({ recipientId: currentUser.id, type: 'booking_received', title: 'Booking Received', message: 'Your booking ' + bookingRef + ' has been received. Please upload your payment receipt to proceed.', relatedId: currentBooking.id });
-    notifyAllStaff({ type: 'booking_received', title: 'New Booking', message: (currentPatient.full_name || 'A patient') + ' placed booking ' + bookingRef + ' (' + formatNaira(totalAmount) + ').', relatedId: currentBooking.id });
+    notifyAllStaff({ type: 'booking_received', title: 'New booking', message: (currentPatient.full_name || 'A patient') + ' placed booking ' + bookingRef + ' (' + formatNaira(totalAmount) + ').', relatedId: currentBooking.id });
 
     // Show confirmation
     $('#confirm-ref').textContent = bookingRef;
@@ -644,7 +657,7 @@ $('#submit-booking').addEventListener('click', async () => {
     errEl.textContent = err.message || 'Could not submit booking. Please try again.';
     errEl.style.display = 'block';
     btn.disabled = false;
-    btn.textContent = 'Submit Booking';
+    btn.textContent = 'Submit booking';
   }
 });
 
@@ -671,9 +684,10 @@ $('#upload-receipt').addEventListener('click', async () => {
     status.style.color = 'var(--err)';
     status.textContent = err.message || 'Upload failed. Please try again.';
     btn.disabled = false;
-    btn.textContent = 'Upload Receipt';
+    btn.textContent = 'Upload receipt';
   }
 });
 </script>
+<script type="module" src="../assets/js/site-live.js"></script>
 </body>
 </html>

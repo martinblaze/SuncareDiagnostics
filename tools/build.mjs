@@ -27,8 +27,9 @@ ${body}
 ${FOOTER}
 
 
-<script src="assets/js/vendor/lenis.min.js" defer></script>
+${p.key === '404' ? '' : '<script src="assets/js/chat-widget.js" defer></script>\n'}<script src="assets/js/vendor/lenis.min.js" defer></script>
 <script src="assets/js/main.js" defer></script>
+<script type="module" src="assets/js/site-live.js"></script>
 </body>
 </html>
 `;

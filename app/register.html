@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="../assets/css/app.css">
+<script src="../assets/js/lib/password-toggle.js" defer></script>
 </head>
 <body>
 <div class="auth-page">
@@ -16,7 +17,7 @@
       <span>Suncare Medical Diagnostics</span>
     </div>
 
-    <h1 class="auth-card__title">Create Your Account</h1>
+    <h1 class="auth-card__title">Create your <em>account</em></h1>
     <p class="auth-card__sub">Register to book tests online, track results and communicate with our team.</p>
 
     <div id="reg-error" style="display:none; padding:10px 14px; border-radius:8px; background:var(--err-pale); color:#b91c1c; font-size:14px; margin-bottom:16px;"></div>
@@ -25,16 +26,16 @@
     <form id="reg-form" novalidate>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label" for="reg-fname">Full Name <span class="req">*</span></label>
+          <label class="form-label" for="reg-fname">Full name <span class="req">*</span></label>
           <input class="form-input" id="reg-fname" type="text" required autocomplete="name" placeholder="Your full name">
         </div>
         <div class="form-group">
-          <label class="form-label" for="reg-phone">Phone Number <span class="req">*</span></label>
+          <label class="form-label" for="reg-phone">Phone number <span class="req">*</span></label>
           <input class="form-input" id="reg-phone" type="tel" required autocomplete="tel" placeholder="08012345678">
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label" for="reg-email">Email Address <span class="req">*</span></label>
+        <label class="form-label" for="reg-email">Email address <span class="req">*</span></label>
         <input class="form-input" id="reg-email" type="email" required autocomplete="email" placeholder="you@example.com">
         <p class="form-hint">Used for login and password recovery.</p>
       </div>
@@ -44,12 +45,16 @@
           <input class="form-input" id="reg-pw" type="password" required autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters">
         </div>
         <div class="form-group">
-          <label class="form-label" for="reg-pw2">Confirm Password <span class="req">*</span></label>
+          <label class="form-label" for="reg-pw2">Confirm password <span class="req">*</span></label>
           <input class="form-input" id="reg-pw2" type="password" required autocomplete="new-password">
         </div>
       </div>
-      <button type="submit" class="btn-app btn-app--primary" style="width:100%; height:46px; font-size:15px;" id="reg-submit">
-        Create Account
+      <label class="form-check consent" for="reg-consent">
+        <input type="checkbox" id="reg-consent" required>
+        <span>I agree to the <a href="../terms.html" target="_blank" rel="noopener">Terms of Use</a> and consent to Suncare processing my personal and health information as described in the <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+      </label>
+      <button type="submit" class="btn-app btn-app--primary btn-app--block" id="reg-submit">
+        Create account
       </button>
     </form>
 
@@ -57,7 +62,7 @@
       Already have an account? <a href="login.html">Sign in</a>
     </p>
     <p class="auth-card__foot" style="margin-top:8px;">
-      <a href="../">Back to website</a>
+      <a href="../index.html">Back to website</a>
     </p>
   </div>
 </div>
@@ -91,6 +96,7 @@ form.addEventListener('submit', async (e) => {
   const email = document.getElementById('reg-email').value.trim();
   const pw = document.getElementById('reg-pw').value;
   const pw2 = document.getElementById('reg-pw2').value;
+  const consent = document.getElementById('reg-consent').checked;
 
   if (!fullName || !phone || !email || !pw) {
     errorEl.textContent = 'Please fill in all required fields.';
@@ -104,6 +110,11 @@ form.addEventListener('submit', async (e) => {
   }
   if (pw !== pw2) {
     errorEl.textContent = 'Passwords do not match.';
+    errorEl.style.display = 'block';
+    return;
+  }
+  if (!consent) {
+    errorEl.textContent = 'Please agree to the Terms of Use and Privacy Policy to create an account.';
     errorEl.style.display = 'block';
     return;
   }
@@ -122,7 +133,7 @@ form.addEventListener('submit', async (e) => {
       throw new Error('Supabase connection error (' + testRes.status + '): ' + txt.slice(0, 200));
     }
 
-    const data = await signUpPatient({ email, password: pw, fullName, phone });
+    const data = await signUpPatient({ email, password: pw, fullName, phone, consent });
     const userId = data.user.id;
 
     // Ensure profile exists (trigger may have failed silently)
@@ -168,18 +179,19 @@ form.addEventListener('submit', async (e) => {
     form.style.display = 'none';
     successEl.style.display = 'block';
     successEl.innerHTML = `
-      <strong>Account created successfully!</strong><br><br>
+      <strong>Account created.</strong><br><br>
       Your patient number is: <strong style="font-size:18px; letter-spacing:.02em;">${patientNumber}</strong><br><br>
       Please save this number. You can use it or your email address to log in.<br><br>
-      ${data.session ? '<a href="dashboard.html" class="btn-app btn-app--primary" style="margin-top:8px;">Go to Dashboard</a>' : 'Please check your email to verify your account, then <a href="login.html">sign in</a>.'}
+      ${data.session ? '<a href="dashboard.html" class="btn-app btn-app--primary" style="margin-top:8px;">Go to your dashboard</a>' : 'Please check your email to verify your account, then <a href="login.html">sign in</a>.'}
     `;
   } catch (err) {
     errorEl.textContent = err.message || 'Registration failed. Please try again.';
     errorEl.style.display = 'block';
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Create Account';
+    submitBtn.textContent = 'Create account';
   }
 });
 </script>
+<script type="module" src="../assets/js/site-live.js"></script>
 </body>
 </html>

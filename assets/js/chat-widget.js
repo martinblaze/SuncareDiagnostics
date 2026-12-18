@@ -20,13 +20,11 @@
         var inSub = location.pathname.indexOf('/app/') > -1 || location.pathname.indexOf('/admin/') > -1;
         configUrl = (inSub ? loc + '../' : loc) + 'assets/js/lib/config.js';
       }
-      console.log('[ChatWidget] Loading config from:', configUrl);
       import(configUrl).then(function (cfg) {
         GEMINI_KEY = cfg.GEMINI_API_KEY || '';
         SUPABASE_URL = cfg.SUPABASE_URL || '';
         SUPABASE_KEY = cfg.SUPABASE_ANON_KEY || '';
         AI_MODE = cfg.AI_MODE || 'edge';
-        console.log('[ChatWidget] Config loaded, AI mode:', AI_MODE);
       }).catch(function (err) { console.warn('[ChatWidget] Config import failed:', err); });
     } catch (err) {
       console.warn('[ChatWidget] Config setup error:', err);

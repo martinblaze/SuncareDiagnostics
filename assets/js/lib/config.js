@@ -11,7 +11,7 @@ export const APP = {
   address: '68 Old Agbor Road (Idijie Junction), Uromi, Edo State, Nigeria',
   phones: ['+2348038260161', '+2347056483707', '+2349054768059'],
   whatsapp: '+2348038260161',
-  email: 'info@suncaremedicaldiagnostics.com',
+  email: '', // add once the domain is bought and a mailbox exists (also SITE.email in tools/data.mjs)
   hours: { open: 8, close: 19, days: [1, 2, 3, 4, 5, 6] }, // Mon-Sat
   currency: 'NGN',
   currencySymbol: '₦',

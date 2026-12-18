@@ -195,10 +195,10 @@ For server-side code (Edge Functions) only:
 2. Or insert directly in Supabase: `test_categories` table
 
 ### Managing Staff
-1. Create user in Supabase Auth
-2. Set their profile role via SQL or Edge Function
-3. Create staff record
-4. Manage role/activation in Admin > Staff
+Use **Admin > Staff > Add staff** (needs migration 008 and the `create-staff` function, see
+"Adding staff from the admin page" below). Change role and Deactivate/Reactivate are on the same page.
+Deactivating takes access away at once; to delete someone for good, delete the user in
+Supabase > Authentication > Users.
 
 ### Blocked Dates
 Insert into `blocked_dates` table to prevent bookings on specific dates (holidays, etc.):
@@ -206,3 +206,61 @@ Insert into `blocked_dates` table to prevent bookings on specific dates (holiday
 INSERT INTO blocked_dates (date, reason)
 VALUES ('2026-12-25', 'Christmas Day');
 ```
+
+---
+
+## Go-live checklist (December 2026 update)
+
+### 1. Run the new migrations (Supabase > SQL Editor), in order
+- `supabase/migrations/006_catalogue_sync.sql`: makes the booking catalogue match the website
+  (7 departments, 53 bookable tests, the website's 9 packages), keeps existing prices, gives new items
+  no price ("price on request"), hides the 5 tests the website doesn't offer, and sets online
+  booking hours to Mon to Sat, 8:00 AM to 7:00 PM. Safe to run again.
+- `supabase/migrations/007_analytics.sql`: anonymous page-view counting plus the `analytics_summary`
+  function behind **Admin > Analytics**.
+- `supabase/migrations/008_staff_security.sql` (**urgent, run this first if nothing else**): closes a
+  hole where anyone could sign up as an admin by sending `role: "admin"` with the public key. Roles now
+  come only from server-set app metadata. It also makes Deactivate actually remove access. After running
+  it, check every staff-level account and delete any you don't recognise:
+  `select id, full_name, email, role, created_at from profiles where role <> 'patient' order by created_at;`
+
+### 1b. Adding staff from the admin page
+Creating a login needs the secret service-role key, which must never be in the website, so a small
+Edge Function does it on Supabase's server after checking the caller is an active admin.
+1. Run `008_staff_security.sql` (above).
+2. Deploy the function (Supabase CLI, logged in and linked to the project):
+   `supabase functions deploy create-staff --no-verify-jwt`
+   (`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to functions automatically; the
+   function verifies the caller's login itself.)
+3. **Admin > Staff > Add staff**: name, email, optional phone, role and a temporary password. The
+   account works immediately (no confirmation email is needed). Give the details to the person
+   privately and ask them to change the password via "Forgot password" once email is set up.
+
+The website (`tools/data.mjs`) is the master list. After changing tests or packages there, run
+`node tools/build.mjs` and `node tools/sync-catalogue.mjs`, then run the regenerated 006 file again.
+
+### 2. Confirm prices, then show them
+1. **Admin > Tests & Prices**: check every test and package price (the seeded test prices were
+   reference values). Leave a price blank for "price on request".
+2. **Admin > Settings > Website**: tick **Show prices on the website**. Prices appear on the Test menu
+   and Packages pages immediately; items without a price stay hidden there.
+
+### 3. Legal
+`privacy.html` and `terms.html` (text in `tools/legal.mjs`) describe what the system actually does.
+Have the lab review them. Registration and guest booking now require consent, which is stored on the
+account (`consent_at`, `consent_version` in the user's metadata).
+
+### 4. Search Console
+Google Search Console > Add property > URL prefix `https://martinblaze.github.io/SuncareDiagnostics/`
+> HTML tag. Put the `content` value in `SITE.gscVerification` (`tools/data.mjs`), rebuild, push,
+verify, then submit `sitemap.xml`. (A robots.txt under a sub-folder is ignored by crawlers, so submit
+the sitemap in Search Console directly until the custom domain is live.)
+
+### 5. When the domain is bought
+- `SITE.url` and `SITE.email` in `tools/data.mjs`, `APP.email` in `assets/js/lib/config.js`
+- Add a `CNAME` file containing the domain (the deploy workflow publishes it), then rebuild and push.
+- Add the domain to Supabase > Authentication > URL configuration.
+
+### What gets published
+`.github/workflows/static.yml` publishes only the pages, `app/`, `admin/`, `assets/`, the sitemap,
+robots, manifest and service worker. Notes, docs, `tools/` and `supabase/` are never deployed.

@@ -834,3 +834,84 @@ html.has-cur .cur { display: block; }
 @supports (-webkit-overflow-scrolling: touch) {
   input, textarea, select { font-size: 16px !important; }
 }
+
+/* ---------------------------------------------- patient login in the nav */
+.nav__r .nav__login { display: inline-flex; gap: 0; }
+.nav__login .btn__in { gap: 7px; }
+.btn__ico--l { width: 17px; height: 17px; }
+.btn.is-hover .btn__ico--l { transform: none; }
+/* on phones the floating bottom bar already carries Call + WhatsApp, so the nav keeps logo, login, menu */
+@media (max-width: 560px) {
+  .nav__r > .btn:not(.btn--line) { display: none; }
+  .nav__login { height: 40px; padding: 0 14px; font-size: 14px; }
+}
+@media (max-width: 340px) { .nav__login .btn__txt { display: none; } .nav__login { width: 40px; padding: 0; } }
+
+/* ------------------------------------- mobile menu: fit any screen height */
+.menu { height: 100vh; height: 100dvh; padding: calc(var(--nav) + 20px) var(--gut) max(24px, env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+.menu__list a { padding: clamp(9px, 1.7vh, 14px) 0; font-size: clamp(1.3rem, min(7vw, 4.1vh), 2.4rem); }
+.menu__list a svg { flex: none; }
+.menu__acct { display: grid; gap: 10px; padding: 16px 0 6px; }
+.menu__acct p { font: 400 12px/1 var(--f-m); text-transform: uppercase; letter-spacing: .04em; color: var(--mute); }
+.menu__acct > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.menu__acct .btn { width: 100%; }
+.menu__foot { margin-top: 18px; gap: 10px; }
+@media (min-width: 480px) { .menu__foot { grid-template-columns: 1fr 1fr; } .menu__foot > .menu__acct, .menu__foot > p { grid-column: 1 / -1; } }
+@media (max-height: 720px) { .menu__foot .btn--lg { height: 48px; font-size: 16px; } }
+/* short phones: two-column link grid so the whole menu fits without scrolling */
+@media (max-width: 1039px) and (max-height: 940px) {
+  .menu__list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .menu__list a { padding: clamp(8px, 1.6vh, 13px) 0; font-size: clamp(1.15rem, min(5.6vw, 3.6vh), 1.8rem); }
+  .menu__list a svg { width: 14px; height: 14px; }
+  .menu__foot { grid-template-columns: 1fr 1fr; }
+  .menu__foot > .menu__acct, .menu__foot > p { grid-column: 1 / -1; }
+  .menu__foot .btn--lg { height: 48px; padding: 0 14px; font-size: 15px; }
+}
+@media (max-width: 1039px) and (max-height: 600px) { .menu__foot > p { display: none; } }
+.menu-open .cw { display: none; }
+@media (max-width: 1039px) and (max-height: 940px) and (max-width: 439px) {
+  .menu__foot { grid-template-columns: 1fr; gap: 8px; }
+  .menu__foot .btn--lg { height: 46px; }
+}
+
+/* open menu: keep the nav (logo + close button) above the menu layer */
+.nav.is-open { z-index: 103; transform: none; }
+.nav.is-open::before { opacity: 0; }
+.nav.is-open .burger { background: var(--ink); }
+.nav.is-open .burger i { background: #fff; }
+.nav.is-open .burger:hover { transform: rotate(90deg); }
+.burger { transition: background .3s, transform .5s var(--ease); }
+
+/* ------------------------------------------------ live prices (admin-set) */
+.t__q { grid-template-columns: 2.4em 1fr auto auto 32px; column-gap: 0; }
+.t__q .t__name { margin-left: 12px; }
+.t__q .t__cat { grid-column: 3; margin-left: 12px; } .t__q .t__price { grid-column: 4; margin-left: 16px; }
+.t__q .acc__i { grid-column: 5; justify-self: end; }
+.t__price { font: 500 14px/1 var(--f-m); color: var(--ink); white-space: nowrap; }
+.pkx__tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
+.pkx__price { font: 500 15px/1 var(--f-m); background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 10px; }
+
+/* inner-page intros: show the whole sentence on phones (was clamped to 3 lines) */
+@media (max-width: 700px) { .phero .lead { display: block; -webkit-line-clamp: unset; overflow: visible; } }
+
+/* ------------------------------------------------------------ legal pages */
+.legal { padding-block: clamp(40px, 6vw, 96px); }
+.legal__in { display: grid; gap: 40px; }
+.legal__toc ol { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 2px; counter-reset: toc; }
+.legal__toc li { counter-increment: toc; }
+.legal__toc a { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink-2, var(--ink)); }
+.legal__toc a::before { content: counter(toc, decimal-leading-zero); font: 400 12px/1.6 var(--f-m); color: var(--mute); }
+.legal__toc a:hover { color: var(--blue-ink); }
+.legal__body { max-width: 44em; }
+.legal__date { color: var(--mute); margin-bottom: 8px; }
+.legal__body section { padding-top: 36px; scroll-margin-top: calc(var(--nav) + 24px); }
+.legal__body h2 { display: flex; align-items: baseline; gap: 14px; font: 400 clamp(1.5rem, 2.6vw, 2rem)/1.15 var(--f-s); letter-spacing: -.03em; margin: 0 0 16px; }
+.legal__body h2 .mono { color: var(--blue-ink); }
+.legal__body p { font-size: 17px; line-height: 1.65; color: var(--ink-2, #3c4147); margin: 0 0 14px; }
+.legal__body b { color: var(--ink); font-weight: 500; }
+.legal__body a { color: var(--blue-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1000px) { .legal__in { grid-template-columns: 260px 1fr; gap: 8vw; } .legal__toc { position: sticky; top: calc(var(--nav) + 32px); align-self: start; } }
+@media (max-width: 999px) { .legal__toc { display: none; } }
+
+.foot__legal { display: inline-flex; gap: 16px; margin-left: 12px; }
+@media (max-width: 700px) { .foot__legal { display: flex; margin: 10px 0 0; } }

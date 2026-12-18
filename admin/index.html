@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="../assets/css/app.css">
+  <script src="../assets/js/lib/table-labels.js" defer></script>
 </head>
 <body>
 <div class="app">
@@ -70,13 +71,20 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
           Staff
         </a>
-        <a class="sidebar__link" href="reports.html">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-          Reports
-        </a>
         <a class="sidebar__link" href="settings.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
           Settings
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Insights</div>
+        <a class="sidebar__link" href="analytics.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg>
+          Analytics
+        </a>
+        <a class="sidebar__link" href="reports.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          Reports
         </a>
       </div>
     </nav>
@@ -88,7 +96,7 @@
           <span id="user-role"></span>
         </div>
       </div>
-      <button class="btn-app btn-app--ghost btn-app--sm" style="margin-top:10px; width:100%;" id="logout-btn">Sign Out</button>
+      <button class="btn-app btn-app--ghost btn-app--sm" style="margin-top:10px; width:100%;" id="logout-btn">Sign out</button>
     </div>
   </aside>
 
@@ -103,7 +111,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
         </button>
-        <a href="/" class="btn-app btn-app--secondary btn-app--sm" target="_blank">View Website</a>
+        <a href="../index.html" class="btn-app btn-app--secondary btn-app--sm" target="_blank">View website</a>
       </div>
     </header>
 
@@ -194,7 +202,7 @@ $('#logout-btn').addEventListener('click', signOut);
     <div class="card">
       <div class="card__head">
         <span class="card__title">Recent Bookings</span>
-        <a href="bookings.html" class="btn-app btn-app--ghost btn-app--sm">View All</a>
+        <a href="bookings.html" class="btn-app btn-app--ghost btn-app--sm">View all</a>
       </div>
       <div class="table-wrap">
         <table>

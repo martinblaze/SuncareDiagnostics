@@ -4,6 +4,7 @@
 
 @font-face { font-family: 'Geist'; src: url(../fonts/geist.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Geist Mono'; src: url(../fonts/geist-mono.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Fraunces'; src: url(../fonts/fraunces-italic.woff2) format('woff2'); font-weight: 100 900; font-style: italic; font-display: swap; }
 
 :root {
   --ink: #0b0c0e; --ink-2: #3c4147; --mute: #6b7178;
@@ -16,6 +17,7 @@
   --night: #07121c;
   --f-s: 'Geist', system-ui, sans-serif;
   --f-m: 'Geist Mono', monospace;
+  --f-e: 'Fraunces', Georgia, serif;
   --ease: cubic-bezier(.23, 1, .32, 1);
   --sidebar-w: 260px;
   --topbar-h: 60px;
@@ -252,7 +254,70 @@ select.form-input { appearance: none; background-image: url("data:image/svg+xml,
   .auth-card { padding: 24px; }
 }
 
+/* ── Brand alignment with the public site ───────────────
+   Pill buttons in near-black ink (blue on hover), 24px panels, Geist headings with a
+   Fraunces italic accent, sentence-case labels. Applies to the patient portal and admin. */
+.btn-app { border-radius: 999px; padding: 0 20px; transition: background .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease), transform .2s var(--ease); }
+.btn-app:active:not(:disabled) { transform: scale(.97); }
+.btn-app--primary { background: var(--ink); color: #fff; }
+.btn-app--primary:hover:not(:disabled) { background: var(--blue); text-decoration: none; }
+.btn-app--secondary { background: transparent; border: 0; box-shadow: inset 0 0 0 1px rgba(11, 12, 14, .8); }
+.btn-app--secondary:hover:not(:disabled) { background: var(--ink); color: #fff; text-decoration: none; }
+.btn-app--ghost { color: var(--ink); }
+.btn-app--ghost:hover:not(:disabled) { background: rgba(11, 12, 14, .06); }
+.btn-app--sm { padding: 0 14px; }
+.btn-app--block { width: 100%; height: 48px; font-size: 15px; }
+.sidebar .btn-app--ghost { color: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.sidebar .btn-app--ghost:hover:not(:disabled) { background: #fff; color: var(--ink); }
+.form-input { height: 46px; border-radius: 12px; }
+.form-input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(20, 147, 230, .18); }
+.form-check input[type="checkbox"] { accent-color: var(--ink); }
+.form-row { row-gap: 0; }
+.consent { align-items: flex-start; margin: 4px 0 20px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.consent input { flex: none; margin-top: 1px; }
+.consent a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.card, .stat { border-radius: 18px; }
+.tab.is-active { color: var(--ink); border-color: var(--ink); }
+.pagination button.is-active { background: var(--ink); }
+.auth-page { background: linear-gradient(#fff, var(--sky-pale)); }
+.auth-card { border-radius: 24px; box-shadow: none; padding: 40px 36px; }
+.auth-card__logo span { font-weight: 400; }
+.auth-card__title { font: 400 clamp(28px, 4vw, 34px)/1.05 var(--f-s); letter-spacing: -.04em; margin-bottom: 10px; }
+.auth-card__title em { font: italic 400 1.05em/1 var(--f-e); letter-spacing: -.03em; color: var(--mute); }
+.auth-card__foot a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+a { color: var(--blue-ink); }
+
+/* The logo artwork is black: show it white on the dark sidebar. */
+.sidebar__logo { filter: invert(1); object-fit: contain; }
+
+/* Show / hide password (assets/js/lib/password-toggle.js) */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap .form-input { padding-right: 48px; }
+.pw-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--mute); transition: background .2s, color .2s; }
+.pw-toggle:hover { background: var(--soft); color: var(--ink); }
+.pw-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; border-radius: 50%; }
+.pw-toggle svg { width: 19px; height: 19px; }
+.pw-toggle[aria-pressed="true"] { color: var(--ink); }
+input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none; }
+
 /* Prevent iOS input zoom */
 @supports (-webkit-overflow-scrolling: touch) {
   input, textarea, select { font-size: 16px !important; }
+}
+
+/* ── Responsive tables (labels set by lib/table-labels.js) ───────────── */
+@media (max-width: 640px) {
+  .table-wrap { overflow-x: visible; }
+  .t-stack, .t-stack tbody, .t-stack tr, .t-stack td { display: block; width: 100%; }
+  .t-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .t-stack tbody tr { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .t-stack tbody tr:last-child { border-bottom: 0; }
+  .t-stack tbody tr:hover { background: none; }
+  .t-stack tbody td { display: grid; grid-template-columns: minmax(84px, 38%) 1fr; gap: 12px; align-items: baseline; padding: 5px 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .t-stack tbody td::before { content: attr(data-label); color: var(--mute); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; line-height: 1.6; }
+  .t-stack tbody td[data-label=""], .t-stack tbody td[data-wide] { grid-template-columns: 1fr; }
+  .t-stack tbody td[data-label=""]::before, .t-stack tbody td[data-wide]::before { content: none; }
+  .t-stack tbody td > * { grid-column: 2; justify-self: start; max-width: 100%; }
+  .t-stack tbody td[data-label=""] > *, .t-stack tbody td[data-wide] > * { grid-column: auto; }
+  .t-stack tbody td:first-child { font-size: 15px; }
 }

@@ -209,7 +209,7 @@
     const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
     addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); update();
     const setOpen = (on) => {
-      open = on; n.style.setProperty('--nt', on ? '0px' : Math.max(0, 40 - scrollY) + 'px'); menu.classList.toggle('is-on', on); n.classList.toggle('is-open', on); burger.setAttribute('aria-expanded', on);
+      open = on; n.style.setProperty('--nt', on ? '0px' : Math.max(0, 40 - scrollY) + 'px'); menu.classList.toggle('is-on', on); n.classList.toggle('is-open', on); burger.setAttribute('aria-expanded', on); burger.setAttribute('aria-label', on ? 'Close menu' : 'Menu');
       d.body.classList.toggle('menu-open', on); n.classList.remove('is-hide'); if (lenis) (on ? lenis.stop() : lenis.start()); root.style.overflow = on ? 'hidden' : '';
     };
     if (burger) burger.addEventListener('click', () => setOpen(!open));
@@ -306,10 +306,10 @@
   function lightbox() {
     const items = $$('[data-lb]'); if (!items.length) return;
     const lb = d.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Photo viewer');
-    lb.innerHTML = '<button class="lb__x" aria-label="Close">&times;</button><button class="lb__p" aria-label="Previous photo">&larr;</button><button class="lb__n" aria-label="Next photo">&rarr;</button><img alt=""><p class="lb__c"></p>';
+    lb.innerHTML = '<button class="lb__x" aria-label="Close">&times;</button><button class="lb__p" aria-label="Previous photo">&larr;</button><button class="lb__n" aria-label="Next photo">&rarr;</button><img alt="" hidden><p class="lb__c"></p>';
     d.body.appendChild(lb);
     const img = $('img', lb), cap = $('.lb__c', lb); let i = 0, last = null;
-    const show = (n) => { i = (n + items.length) % items.length; img.src = items[i].dataset.lb; img.alt = items[i].dataset.alt || ''; cap.textContent = (items[i].dataset.alt || '') + '  ·  ' + (i + 1) + ' / ' + items.length; };
+    const show = (n) => { i = (n + items.length) % items.length; img.src = items[i].dataset.lb; img.hidden = false; img.alt = items[i].dataset.alt || ''; cap.textContent = (items[i].dataset.alt || '') + '  ·  ' + (i + 1) + ' / ' + items.length; };
     const open = (n) => { last = d.activeElement; show(n); lb.classList.add('is-on'); if (lenis) lenis.stop(); $('.lb__x', lb).focus(); };
     const close = () => { lb.classList.remove('is-on'); if (lenis) lenis.start(); if (last) last.focus(); };
     items.forEach((b, n) => b.addEventListener('click', () => open(n)));

@@ -3,12 +3,17 @@
 import { supabase, getUser, getProfile } from './supabase.js';
 import { showToast } from './utils.js';
 
-export async function signUpPatient({ email, password, fullName, phone }) {
+// Version of the Privacy Policy / Terms the patient agreed to (matches LEGAL_UPDATED in tools/legal.mjs).
+export const CONSENT_VERSION = '2026-12-18';
+
+export async function signUpPatient({ email, password, fullName, phone, consent = false }) {
+  if (!consent) throw new Error('Please agree to the Terms of Use and Privacy Policy to continue.');
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { full_name: fullName, phone, role: 'patient' },
+      // The consent record travels with the account (auth.users.raw_user_meta_data).
+      data: { full_name: fullName, phone, role: 'patient', consent_at: new Date().toISOString(), consent_version: CONSENT_VERSION },
     },
   });
   if (error) throw error;
@@ -91,7 +96,7 @@ export async function requireStaff(allowedRoles) {
     return null;
   }
   const profile = await getProfile();
-  if (!profile || !['admin', 'receptionist', 'lab_personnel', 'accountant'].includes(profile.role)) {
+  if (!profile || profile.is_active === false || !['admin', 'receptionist', 'lab_personnel', 'accountant'].includes(profile.role)) {
     window.location.href = adminBase() + 'login.html?error=unauthorized';
     return null;
   }

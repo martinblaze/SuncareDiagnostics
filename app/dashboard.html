@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="../assets/css/app.css">
+  <script src="../assets/js/lib/table-labels.js" defer></script>
 </head>
 <body>
 <div class="app">
@@ -28,11 +29,11 @@
         </a>
         <a class="sidebar__link" href="bookings.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          My Bookings
+          My bookings
         </a>
         <a class="sidebar__link" href="results.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
-          Test Results
+          Test results
         </a>
         <a class="sidebar__link" href="chat.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
@@ -40,11 +41,11 @@
         </a>
         <a class="sidebar__link" href="ai-assistant.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-          Health Assistant
+          Health assistant
         </a>
         <a class="sidebar__link" href="book.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
-          Book a Test
+          Book a test
         </a>
       </div>
       <div class="sidebar__group">
@@ -67,7 +68,7 @@
           <span id="user-pn"></span>
         </div>
       </div>
-      <button class="btn-app btn-app--ghost btn-app--sm" style="margin-top:10px; width:100%;" id="logout-btn">Sign Out</button>
+      <button class="btn-app btn-app--ghost btn-app--sm" style="margin-top:10px; width:100%;" id="logout-btn">Sign out</button>
     </div>
   </aside>
 
@@ -167,7 +168,7 @@ $('#logout-btn').addEventListener('click', signOut);
       <div class="card">
         <div class="card__head">
           <span class="card__title">Recent Bookings</span>
-          <a href="bookings.html" class="btn-app btn-app--ghost btn-app--sm">View All</a>
+          <a href="bookings.html" class="btn-app btn-app--ghost btn-app--sm">View all</a>
         </div>
         <div class="table-wrap">
           <table>
@@ -191,7 +192,7 @@ $('#logout-btn').addEventListener('click', signOut);
       <div class="card">
         <div class="card__head">
           <span class="card__title">Recent Results</span>
-          <a href="results.html" class="btn-app btn-app--ghost btn-app--sm">View All</a>
+          <a href="results.html" class="btn-app btn-app--ghost btn-app--sm">View all</a>
         </div>
         <div class="table-wrap">
           <table>
@@ -214,7 +215,7 @@ $('#logout-btn').addEventListener('click', signOut);
         <div class="card__body" style="text-align:center; padding:48px 20px;">
           <p style="font-size:16px; font-weight:500; margin-bottom:8px;">Welcome to Suncare Medical Diagnostics</p>
           <p style="font-size:14px; color:var(--mute); margin-bottom:20px;">Book your first test to get started.</p>
-          <a href="book.html" class="btn-app btn-app--primary">Book a Test</a>
+          <a href="book.html" class="btn-app btn-app--primary">Book a test</a>
         </div>
       </div>` : ''}
 

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics | Suncare Admin</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="../assets/css/app.css">
+  <script src="../assets/js/lib/table-labels.js" defer></script>
+<style>
+  .viz { --series-1: #257de0; --grid: #eceef1; --axis: #6b7178; --text-primary: var(--ink); --text-secondary: var(--mute); --surface-1: #fff; }
+  .range { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+  .range button { height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--mute); }
+  .range button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .toolbar .muted { font-size: 13px; color: var(--mute); }
+  .chart-card { padding: 20px 20px 12px; margin-bottom: 16px; }
+  .chart-card h2 { font: 500 15px/1.3 var(--f-s); margin-bottom: 2px; }
+  .chart-card .sub { font-size: 13px; color: var(--mute); margin-bottom: 12px; }
+  .plot { position: relative; }
+  .plot svg { display: block; width: 100%; overflow: visible; }
+  .plot text { font: 400 11px var(--f-m); fill: var(--axis); }
+  .tip { position: absolute; pointer-events: none; z-index: 5; min-width: 120px; padding: 8px 10px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.45; opacity: 0; transform: translate(-50%, -100%); transition: opacity .12s; white-space: nowrap; }
+  .tip strong { font-size: 14px; font-weight: 500; }
+  .tip span { color: rgba(255, 255, 255, .7); }
+  .tip.is-on { opacity: 1; }
+  .grid3 { display: grid; gap: 16px; }
+  @media (min-width: 1000px) { .grid3 { grid-template-columns: repeat(3, 1fr); } .grid2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; } }
+  .hbars { display: grid; gap: 10px; margin-top: 6px; }
+  .hbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 13px; }
+  .hbar__l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+  .hbar__v { font: 500 13px var(--f-m); color: var(--ink); }
+  .hbar__t { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: transparent; }
+  .hbar__t i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--series-1); }
+  .empty { padding: 28px 8px; text-align: center; color: var(--mute); font-size: 14px; }
+  details.table-view { margin-top: 8px; font-size: 13px; }
+  details.table-view summary { cursor: pointer; color: var(--mute); padding: 6px 0; }
+  .setup { padding: 24px; line-height: 1.6; }
+  .setup code { font: 13px var(--f-m); background: var(--soft); padding: 2px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-overlay" id="overlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__head"><img src="../assets/img/Logo.png" alt="" class="sidebar__logo"><div><div class="sidebar__title">Suncare Admin</div></div></div>
+    <nav class="sidebar__nav" id="admin-nav">
+      <div class="sidebar__group">
+        <a class="sidebar__link" href="index.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Operations</div>
+        <a class="sidebar__link" href="bookings.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Bookings
+        </a>
+        <a class="sidebar__link" href="payments.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>
+          Payments <span class="badge-count" id="nav-payments" style="display:none;"></span>
+        </a>
+        <a class="sidebar__link" href="appointments.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Appointments
+        </a>
+        <a class="sidebar__link" href="home-collection.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+          Home Collection
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Clinical</div>
+        <a class="sidebar__link" href="patients.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Patients
+        </a>
+        <a class="sidebar__link" href="results-mgmt.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+          Results
+        </a>
+        <a class="sidebar__link" href="chat-mgmt.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+          Messages <span class="badge-count" id="nav-messages" style="display:none;"></span>
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Configuration</div>
+        <a class="sidebar__link" href="tests-mgmt.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H2v7l6.29 6.29c.94.94 2.48.94 3.42 0l4.58-4.58c.94-.94.94-2.48 0-3.42Z"/><circle cx="6" cy="9" r="1"/></svg>
+          Tests &amp; Prices
+        </a>
+        <a class="sidebar__link" href="staff.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+          Staff
+        </a>
+        <a class="sidebar__link" href="settings.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          Settings
+        </a>
+      </div>
+      <div class="sidebar__group">
+        <div class="sidebar__label">Insights</div>
+        <a class="sidebar__link is-active" href="analytics.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg>
+          Analytics
+        </a>
+        <a class="sidebar__link" href="reports.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          Reports
+        </a>
+      </div>
+    </nav>
+    <div class="sidebar__foot"><button class="btn-app btn-app--ghost btn-app--sm" style="width:100%;" id="logout-btn">Sign out</button></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__burger" id="burger" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <h1 class="topbar__title">Website analytics</h1>
+      </div>
+      <div class="topbar__right">
+        <button class="topbar__btn" id="notif-btn" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="topbar__dot" id="notif-dot" style="display:none;"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="page page--wide viz" id="page-content">
+      <div class="toolbar">
+        <div class="range" role="group" aria-label="Date range">
+          <button type="button" data-days="7" aria-pressed="false">7 days</button>
+          <button type="button" data-days="30" aria-pressed="true">30 days</button>
+          <button type="button" data-days="90" aria-pressed="false">90 days</button>
+        </div>
+        <span class="muted" id="range-label"></span>
+      </div>
+
+      <div id="body"><div class="loader"><span></span><span></span><span></span></div></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from '../assets/js/lib/supabase.js';
+import { requireStaff, signOut } from '../assets/js/lib/auth.js';
+import { initNotifications } from '../assets/js/lib/notifications.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+$('#burger').addEventListener('click', () => { $('#sidebar').classList.toggle('is-open'); $('#overlay').classList.toggle('is-open'); });
+$('#overlay').addEventListener('click', () => { $('#sidebar').classList.remove('is-open'); $('#overlay').classList.remove('is-open'); });
+$('#logout-btn').addEventListener('click', signOut);
+
+const NS = 'http://www.w3.org/2000/svg';
+const nf = new Intl.NumberFormat('en-NG');
+const dayFmt = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const longFmt = new Intl.DateTimeFormat('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const d8 = (iso) => new Date(iso + 'T00:00:00Z');
+let days = 30, data = null;
+
+/* ------------------------------------------------------------ helpers */
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function niceMax(v) {
+  if (v <= 4) return 4;
+  const p = 10 ** Math.floor(Math.log10(v)); const m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+function tipShow(tip, x, y, lines) {
+  tip.replaceChildren();
+  lines.forEach(([strong, label], i) => {
+    if (i) tip.appendChild(document.createElement('br'));
+    const b = document.createElement('strong'); b.textContent = strong; tip.appendChild(b);
+    const s = document.createElement('span'); s.textContent = ' ' + label; tip.appendChild(s);
+  });
+  tip.style.left = x + 'px'; tip.style.top = (y - 10) + 'px'; tip.classList.add('is-on');
+}
+// Date ticks counted back from today, then thinned so neighbouring labels sit at least 76px apart.
+const xTicks = (n, xAt) => {
+  const step = n <= 8 ? 1 : n <= 31 ? 7 : 14; const out = [];
+  for (let i = n - 1; i >= 0; i -= step) out.unshift(i);
+  const kept = [out.at(-1)];
+  for (let k = out.length - 2; k >= 0; k--) if (xAt(kept[0]) - xAt(out[k]) >= 76) kept.unshift(out[k]);
+  return kept;
+};
+
+/* One-series line chart with a soft area, crosshair and tooltip. */
+function lineChart(host, rows, key, label) {
+  host.replaceChildren();
+  const W = Math.max(host.clientWidth, 280), H = 240, m = { l: 36, r: 12, t: 12, b: 26 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = niceMax(Math.max(1, ...rows.map((r) => r[key])));
+  const x = (i) => m.l + (rows.length === 1 ? iw / 2 : (i / (rows.length - 1)) * iw);
+  const y = (v) => m.t + ih - (v / max) * ih;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `${label} per day` }, host);
+  for (let k = 0; k <= 4; k++) {
+    const v = (max / 4) * k, yy = y(v);
+    el('line', { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: k ? 'var(--grid)' : '#d5d9de', 'stroke-width': 1 }, svg);
+    el('text', { x: m.l - 8, y: yy + 3.5, 'text-anchor': 'end' }, svg).textContent = nf.format(v);
+  }
+  xTicks(rows.length, x).forEach((i) => { el('text', { x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle' }, svg).textContent = dayFmt.format(d8(rows[i].day)); });
+  const pts = rows.map((r, i) => [x(i), y(r[key])]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  el('path', { d: `${line} L ${pts.at(-1)[0]} ${y(0)} L ${pts[0][0]} ${y(0)} Z`, fill: 'var(--series-1)', opacity: .1 }, svg);
+  el('path', { d: line, fill: 'none', stroke: 'var(--series-1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+  const hair = el('line', { y1: m.t, y2: m.t + ih, stroke: 'var(--axis)', 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: 0 }, svg);
+  const dot = el('circle', { r: 4.5, fill: 'var(--series-1)', stroke: '#fff', 'stroke-width': 2, opacity: 0 }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; host.appendChild(tip);
+  const hit = el('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent', tabindex: 0 }, svg);
+  let cur = rows.length - 1;
+  const show = (i) => {
+    cur = Math.max(0, Math.min(rows.length - 1, i)); const [px, py] = pts[cur]; const r = rows[cur];
+    hair.setAttribute('x1', px); hair.setAttribute('x2', px); hair.setAttribute('opacity', 1);
+    dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.setAttribute('opacity', 1);
+    const scale = host.clientWidth / W;
+    tipShow(tip, px * scale, py * scale, [[nf.format(r.visitors), 'visitors'], [nf.format(r.views), 'page views'], [longFmt.format(d8(r.day)), '']]);
+  };
+  const hide = () => { hair.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); tip.classList.remove('is-on'); };
+  hit.addEventListener('pointermove', (e) => { const b = svg.getBoundingClientRect(); const px = (e.clientX - b.left) * (W / b.width); show(Math.round(((px - m.l) / iw) * (rows.length - 1))); });
+  hit.addEventListener('pointerleave', hide); hit.addEventListener('blur', hide);
+  hit.addEventListener('focus', () => show(cur));
+  hit.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
+}
+
+/* One-series column chart, 2px gaps, rounded data-end anchored on the baseline, per-bar tooltip. */
+function barChart(host, rows, key, unit) {
+  host.replaceChildren();
+  const W = Math.max(host.clientWidth, 280), H = 180, m = { l: 36, r: 12, t: 12, b: 26 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = niceMax(Math.max(1, ...rows.map((r) => r[key])));
+  const y = (v) => m.t + ih - (v / max) * ih;
+  const slot = iw / rows.length, bw = Math.max(2, Math.min(28, slot - 2));
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `${unit} per day` }, host);
+  for (let k = 0; k <= 2; k++) {
+    const v = (max / 2) * k, yy = y(v);
+    el('line', { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: k ? 'var(--grid)' : '#d5d9de', 'stroke-width': 1 }, svg);
+    el('text', { x: m.l - 8, y: yy + 3.5, 'text-anchor': 'end' }, svg).textContent = nf.format(v);
+  }
+  xTicks(rows.length, (i) => m.l + slot * i + slot / 2).forEach((i) => { el('text', { x: m.l + slot * i + slot / 2, y: H - 6, 'text-anchor': i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle' }, svg).textContent = dayFmt.format(d8(rows[i].day)); });
+  const tip = document.createElement('div'); tip.className = 'tip'; host.appendChild(tip);
+  rows.forEach((r, i) => {
+    const v = r[key], bx = m.l + slot * i + (slot - bw) / 2, top = y(v), h = y(0) - top;
+    if (v > 0) {
+      const rad = Math.min(4, bw / 2, h);
+      el('path', { d: `M${bx} ${y(0)} V${top + rad} Q${bx} ${top} ${bx + rad} ${top} H${bx + bw - rad} Q${bx + bw} ${top} ${bx + bw} ${top + rad} V${y(0)} Z`, fill: 'var(--series-1)' }, svg);
+    }
+    const hit = el('rect', { x: m.l + slot * i, y: m.t, width: slot, height: ih, fill: 'transparent', tabindex: v > 0 ? 0 : -1 }, svg);
+    const show = () => { const s = host.clientWidth / W; tipShow(tip, (bx + bw / 2) * s, (v > 0 ? top : y(0)) * s, [[nf.format(v), unit], [longFmt.format(d8(r.day)), '']]); };
+    hit.addEventListener('pointerenter', show); hit.addEventListener('focus', show);
+    hit.addEventListener('pointerleave', () => tip.classList.remove('is-on')); hit.addEventListener('blur', () => tip.classList.remove('is-on'));
+  });
+}
+
+function hbars(host, items, unit, fmtLabel = (s) => s) {
+  if (!items.length) { host.innerHTML = '<p class="empty">No visits in this period yet.</p>'; return; }
+  const max = Math.max(...items.map((x) => x.value));
+  host.replaceChildren();
+  const wrap = document.createElement('div'); wrap.className = 'hbars'; host.appendChild(wrap);
+  items.forEach((x) => {
+    const row = document.createElement('div'); row.className = 'hbar'; row.title = `${fmtLabel(x.label)}: ${nf.format(x.value)} ${unit}`;
+    const l = document.createElement('span'); l.className = 'hbar__l'; l.textContent = fmtLabel(x.label);
+    const v = document.createElement('span'); v.className = 'hbar__v'; v.textContent = nf.format(x.value);
+    const t = document.createElement('span'); t.className = 'hbar__t'; const i = document.createElement('i'); i.style.width = (x.value / max * 100) + '%'; t.appendChild(i);
+    row.append(l, v, t); wrap.appendChild(row);
+  });
+}
+
+const PAGE_NAMES = { '/': 'Home', '/tests.html': 'Test menu', '/packages.html': 'Packages', '/services.html': 'Services', '/blood-bank.html': 'Blood bank', '/partners.html': 'Partners', '/about.html': 'About', '/gallery.html': 'Gallery', '/faq.html': 'FAQs', '/contact.html': 'Contact', '/privacy.html': 'Privacy policy', '/terms.html': 'Terms of use', '/404.html': 'Page not found', '/app/login.html': 'Portal: log in', '/app/register.html': 'Portal: create account', '/app/book.html': 'Portal: book online' };
+const DEVICE_NAMES = { mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer', unknown: 'Unknown' };
+
+/* ------------------------------------------------------------- render */
+function render() {
+  const t = data.totals, rows = data.daily;
+  const rate = t.visitors ? ((t.bookings / t.visitors) * 100) : 0;
+  $('#range-label').textContent = `${longFmt.format(d8(data.from))} to ${longFmt.format(d8(data.to))} · Lagos time`;
+  $('#body').innerHTML = `
+    <div class="stats">
+      <div class="stat"><div class="stat__label">Visitors</div><div class="stat__val">${nf.format(t.visitors)}</div><div class="stat__sub">different browsers</div></div>
+      <div class="stat"><div class="stat__label">Page views</div><div class="stat__val">${nf.format(t.views)}</div><div class="stat__sub">${t.sessions ? (t.views / t.sessions).toFixed(1) : '0'} pages per visit</div></div>
+      <div class="stat"><div class="stat__label">Online bookings</div><div class="stat__val">${nf.format(t.bookings)}</div><div class="stat__sub">through the patient portal</div></div>
+      <div class="stat"><div class="stat__label">Visitors who booked</div><div class="stat__val">${rate.toFixed(rate && rate < 10 ? 1 : 0)}%</div><div class="stat__sub">bookings ÷ visitors</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card chart-card"><h2>Visitors per day</h2><p class="sub">Hover or use the arrow keys for each day's figures.</p><div class="plot" id="c-visitors"></div></div>
+      <div class="card chart-card"><h2>Online bookings per day</h2><p class="sub">Bookings made through the portal.</p><div class="plot" id="c-bookings"></div></div>
+    </div>
+    <div class="grid3">
+      <div class="card chart-card"><h2>Most viewed pages</h2><p class="sub">Page views</p><div id="c-pages"></div></div>
+      <div class="card chart-card"><h2>Where visitors come from</h2><p class="sub">Visits, by the site that linked to us</p><div id="c-sources"></div></div>
+      <div class="card chart-card"><h2>Devices</h2><p class="sub">Visitors</p><div id="c-devices"></div></div>
+    </div>
+    <details class="table-view card chart-card"><summary>Show the daily figures as a table</summary>
+      <div class="table-wrap"><table><thead><tr><th>Day</th><th>Visitors</th><th>Page views</th><th>Online bookings</th></tr></thead>
+      <tbody>${rows.slice().reverse().map((r) => `<tr><td>${longFmt.format(d8(r.day))}</td><td>${nf.format(r.visitors)}</td><td>${nf.format(r.views)}</td><td>${nf.format(r.bookings)}</td></tr>`).join('')}</tbody></table></div>
+    </details>
+    <p style="font-size:12px; color:var(--mute); margin-top:12px;">Counts are anonymous: no IP addresses or cookies, and visitors with Do Not Track or Global Privacy Control are not counted, so real traffic is a little higher. Staff visits to the admin area are not counted.</p>`;
+  draw();
+  hbars($('#c-pages'), data.pages, 'views', (p) => PAGE_NAMES[p] || p);
+  hbars($('#c-sources'), data.sources, 'visits');
+  hbars($('#c-devices'), data.devices, 'visitors', (d) => DEVICE_NAMES[d] || d);
+}
+function draw() {
+  if (!data) return;
+  lineChart($('#c-visitors'), data.daily, 'visitors', 'Visitors');
+  barChart($('#c-bookings'), data.daily, 'bookings', 'bookings');
+}
+
+async function load() {
+  $$('.range button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.days === days)));
+  const { data: res, error } = await supabase.rpc('analytics_summary', { p_days: days });
+  if (error) {
+    const missing = /analytics_summary|does not exist|schema cache/i.test(error.message || '');
+    $('#body').innerHTML = missing
+      ? `<div class="card setup"><h2 style="font-size:16px; font-weight:500; margin-bottom:8px;">Analytics is not switched on yet</h2>
+         <p>Run <code>supabase/migrations/007_analytics.sql</code> in the Supabase SQL editor. Visits start counting straight away, and this page fills in as people use the website.</p></div>`
+      : `<div class="card setup"><p>Could not load analytics: ${error.message.replace(/</g, '&lt;')}</p></div>`;
+    return;
+  }
+  if (!res || !res.totals) { $('#body').innerHTML = '<div class="card setup"><p>No analytics data came back. Try again in a moment.</p></div>'; return; }
+  data = res; render();
+}
+
+$$('.range button').forEach((b) => b.addEventListener('click', () => { days = +b.dataset.days; load(); }));
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
+
+(async () => {
+  const auth = await requireStaff(['admin']);
+  if (!auth) return;
+  initNotifications(auth.user.id);
+  load();
+})();
+</script>
+</body>
+</html>

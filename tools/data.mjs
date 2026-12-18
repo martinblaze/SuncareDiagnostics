@@ -2,8 +2,11 @@
 // Edit here, then run:  node tools/build.mjs   (regenerates the static HTML in the project root)
 
 export const SITE = {
-  // TODO: replace with the real domain once the client's hosting is set up.
-  url: 'https://www.suncaremedicaldiagnostics.com',
+  // Where the site is live today. When the domain is bought and connected, change this to
+  // 'https://www.suncaremedicaldiagnostics.com' (no trailing slash), add a CNAME file, and rebuild.
+  url: 'https://martinblaze.github.io/SuncareDiagnostics',
+  // Google Search Console > Add property > HTML tag: paste only the content="..." value here, then rebuild.
+  gscVerification: '',
   name: 'Suncare Medical Diagnostics',
   short: 'Suncare',
   slogan: 'Accurate Results. Informed Decisions. Better Outcomes.',

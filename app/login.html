@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="../assets/css/app.css">
+<script src="../assets/js/lib/password-toggle.js" defer></script>
 </head>
 <body>
 <div class="auth-page">
@@ -18,14 +19,14 @@
     </div>
 
     <div id="login-view">
-      <h1 class="auth-card__title">Patient Login</h1>
+      <h1 class="auth-card__title">Patient <em>login</em></h1>
       <p class="auth-card__sub">Sign in with your patient number or email address.</p>
 
       <div id="login-error" style="display:none; padding:10px 14px; border-radius:8px; background:var(--err-pale); color:#b91c1c; font-size:14px; margin-bottom:16px;"></div>
 
       <form id="login-form" novalidate>
         <div class="form-group">
-          <label class="form-label" for="login-id">Patient Number or Email <span class="req">*</span></label>
+          <label class="form-label" for="login-id">Patient number or email <span class="req">*</span></label>
           <input class="form-input" id="login-id" type="text" placeholder="SMD-XXXXXX or email" required autocomplete="username">
         </div>
         <div class="form-group">
@@ -37,7 +38,7 @@
           <button type="button" class="btn-app btn-app--ghost btn-app--sm" id="forgot-btn">Forgot password?</button>
         </div>
         <button type="submit" class="btn-app btn-app--primary" style="width:100%; height:46px; font-size:15px;" id="login-submit">
-          Sign In
+          Sign in
         </button>
       </form>
 
@@ -45,23 +46,23 @@
         Don't have an account? <a href="register.html">Create one</a>
       </p>
       <p class="auth-card__foot" style="margin-top:10px;">
-        <a href="../admin/login.html">Staff login</a> · <a href="../">Back to website</a>
+        <a href="../admin/login.html">Staff login</a> · <a href="../index.html">Back to website</a>
       </p>
     </div>
 
     <div id="forgot-view" style="display:none;">
-      <h1 class="auth-card__title">Reset Password</h1>
+      <h2 class="auth-card__title">Reset password</h2>
       <p class="auth-card__sub">Enter your email address and we'll send you a password reset link.</p>
 
       <div id="forgot-msg" style="display:none; padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:16px;"></div>
 
       <form id="forgot-form" novalidate>
         <div class="form-group">
-          <label class="form-label" for="forgot-email">Email Address <span class="req">*</span></label>
+          <label class="form-label" for="forgot-email">Email address <span class="req">*</span></label>
           <input class="form-input" id="forgot-email" type="email" required autocomplete="email">
         </div>
         <button type="submit" class="btn-app btn-app--primary" style="width:100%;" id="forgot-submit">
-          Send Reset Link
+          Send reset link
         </button>
       </form>
       <p class="auth-card__foot">
@@ -134,7 +135,7 @@ loginForm.addEventListener('submit', async (e) => {
     loginError.textContent = err.message || 'Invalid credentials. Please try again.';
     loginError.style.display = 'block';
     loginSubmit.disabled = false;
-    loginSubmit.textContent = 'Sign In';
+    loginSubmit.textContent = 'Sign in';
   }
 });
 
@@ -173,7 +174,7 @@ forgotForm.addEventListener('submit', async (e) => {
     forgotMsg.textContent = err.message || 'Could not send reset link. Please try again.';
   }
   btn.disabled = false;
-  btn.textContent = 'Send Reset Link';
+  btn.textContent = 'Send reset link';
 });
 
 if (params.get('error') === 'unauthorized') {
@@ -181,5 +182,6 @@ if (params.get('error') === 'unauthorized') {
   loginError.style.display = 'block';
 }
 </script>
+<script type="module" src="../assets/js/site-live.js"></script>
 </body>
 </html>
